@@ -11,59 +11,63 @@ const app = express();
 const server = http.createServer(app);
 
 const corsOptions = {
-    origin: "*",
-    methods: "*",
-    allowedHeaders: "*",
+  origin: "*",
+  methods: "*",
+  allowedHeaders: "*",
 };
 
 app.use(cors(corsOptions));
 
 app.get("/", (req, res) => {
-    res.send("Hello World!");
+  res.send("Hello World!");
 });
 
 dotenv.config();
 const io = new Server(server, {
-    cors: {
-        origin: "*",
-        methods: "*",
-    },
+  cors: {
+    origin: "*",
+    methods: "*",
+  },
 });
 
 const redisClient = redis.createClient({
-    host: process.env.REDIS_HOST,
-    port: process.env.REDIS_PORT,
+  host: process.env.REDIS_HOST,
+  port: process.env.REDIS_PORT,
 });
 
 server.listen(8080, () => {
-    const address = server.address();
-    const host = address.address;
-    const port = address.port;
-    const fullUrl = `http://${host}:${port}`;
+  const address = server.address();
+  const host = address.address;
+  const port = address.port;
+  const fullUrl = `http://${host}:${port}`;
 
-    console.log(`Server is listening at ${fullUrl}`);
+  console.log(`Server is listening at ${fullUrl}`);
 });
 
 async function verifyToken(token) {
+  try {
     const response = await fetch(`${process.env.APP_DOMAIN}/api/getAuth`, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     return await response.json();
+  } catch (error) {
+    console.error("Error:", error);
+  }
 }
 
 async function getDriverData(driverId) {
-    try {
-        const mysqlClient = await mysql.createConnection({
-            host: process.env.DB_HOST,
-            user: process.env.DB_USERNAME,
-            password: process.env.DB_PASSWORD,
-            database: process.env.DB_DATABASE,
-        });
+  try {
+    const mysqlClient = await mysql.createConnection({
+      host: process.env.DB_HOST,
+      user: process.env.DB_USERNAME,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_DATABASE,
+    });
 
-        const query = `SELECT
+    const query = `SELECT
     drivers.id,
     drivers.name,
     drivers.phone,
@@ -78,83 +82,84 @@ async function getDriverData(driverId) {
   GROUP BY
     drivers.id`;
 
-        const [results] = await mysqlClient.execute(query, [driverId]);
-        mysqlClient.end();
+    const [results] = await mysqlClient.execute(query, [driverId]);
+    mysqlClient.end();
 
-        if (results.length > 0) {
-            return results[0];
-        } else {
-            return null;
-        }
-    } catch (error) {
-        console.error("Error:", error);
+    if (results.length > 0) {
+      return results[0];
+    } else {
+      return null;
     }
+  } catch (error) {
+    console.error("Error:", error);
+  }
 }
 
-console.log("dddd");
-console.log(await getDriverData(2));
-
 io.on("connection", async (socket) => {
-    console.log(`Socket ${socket.id} connected.`);
+  console.log(`Socket ${socket.id} connected.`);
 
-    const authToken = socket.handshake.headers.authorization;
+  const authToken = socket.handshake.headers.authorization;
 
-    const { user, role } = await verifyToken(authToken);
+  const { user, role } = await verifyToken(authToken);
 
-    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
-        socket.disconnect();
-        return;
+  if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+    socket.disconnect();
+    return;
+  }
+
+  const driverId = user.id;
+
+  socket.on("driver-location-updated", async ({ lat, lng }) => {
+    if (role !== "driver") {
+      socket.disconnect();
     }
 
-    const driverId = user.id;
+    try {
+      await redisClient.connect();
 
-    socket.on("driver-location-updated", async ({ lat, lng }) => {
-        if (role !== "driver") {
-            socket.disconnect();
+      let driverData = null;
+      const driverCachedData = await redisClient.get(`driver-${driverId}`);
+      if (!driverCachedData) {
+        const driver = await getDriverData(driverId);
+        if (!driver) {
+          throw new Error("Driver not found.");
         }
+        driverData = driver;
+        await redisClient.set(`driver-${driverId}`, JSON.stringify(driver));
+      }
 
-        await redisClient.connect();
+      driverData = driverData || JSON.parse(driverCachedData);
 
-        let driverData = null;
-        const driverCachedData = await redisClient.get(`driver-${driverId}`);
-        if (!driverCachedData) {
-            const driver = await getDriverData(driverId);
-            if (!driver) {
-                throw new Error("Driver not found.");
-            }
-            driverData = driver;
-            await redisClient.set(`driver-${driverId}`, JSON.stringify(driver));
-        }
+      if (
+        (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
+        60
+      ) {
+        await redisClient.rPop(`points-driver-${driverId}`);
+      }
 
-        driverData = driverData || JSON.parse(driverCachedData);
+      await redisClient.rPush(
+        `points-driver-${driverId}`,
+        JSON.stringify({
+          lat,
+          lng,
+          timestamp: Date.now(),
+        })
+      );
 
-        if (
-            (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
-            60
-        ) {
-            await redisClient.rPop(`points-driver-${driverId}`);
-        }
+      const response = { ...driverData };
+      response.points = (
+        await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
+      ).map((item) => JSON.parse(item));
 
-        await redisClient.rPush(
-            `points-driver-${driverId}`,
-            JSON.stringify({
-                lat,
-                lng,
-                timestamp: Date.now(),
-            })
-        );
+      await redisClient.disconnect();
+    } catch (error) {
+      console.error("Error:", error);
+    }
 
-        const response = { ...driverData };
-        response.points = (
-            await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
-        ).map((item) => JSON.parse(item));
+    io.emit(`admin-driver-location-updated-${driverId}`, response);
+  });
 
-        await redisClient.disconnect();
-
-        io.emit(`admin-driver-location-updated-${driverId}`, response);
-    });
-
-    socket.on("disconnect", () => {
-        console.log(`Socket ${socket.id} disconnected.`);
-    });
+  socket.on("disconnect", () => {
+    console.log(`Socket ${socket.id} disconnected.`);
+  });
 });

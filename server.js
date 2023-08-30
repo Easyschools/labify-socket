@@ -116,7 +116,8 @@ io.on("connection", async (socket) => {
 
     const driverId = user.id;
 
-    socket.on("driver-location-updated", async ({ lat, lng }) => {
+    socket.on("driver-location-updated", async (data) => {
+      console.log(data);
       if (role !== "driver") {
         console.log("Admin Unauthorized to emit driver-location-updated.");
         socket.disconnect();
@@ -149,8 +150,8 @@ io.on("connection", async (socket) => {
       await redisClient.rPush(
         `points-driver-${driverId}`,
         JSON.stringify({
-          lat,
-          lng,
+          lat: data.lat,
+          lng: data.lng,
           timestamp: Date.now(),
         })
       );

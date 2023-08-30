@@ -102,25 +102,25 @@ async function getDriverData(driverId) {
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
-  const authToken = socket.handshake.headers.authorization;
+  try {
+    const authToken = socket.handshake.headers.authorization;
 
-  const { user, role } = await verifyToken(authToken);
+    const { user, role } = await verifyToken(authToken);
 
-  if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
-    console.log("Unauthorized.");
-    socket.disconnect();
-    return;
-  }
-
-  const driverId = user.id;
-
-  socket.on("driver-location-updated", async ({ lat, lng }) => {
-    if (role !== "driver") {
-      console.log("Admin Unauthorized to emit driver-location-updated.");
+    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+      console.log("Unauthorized.");
       socket.disconnect();
+      return;
     }
 
-    try {
+    const driverId = user.id;
+
+    socket.on("driver-location-updated", async ({ lat, lng }) => {
+      if (role !== "driver") {
+        console.log("Admin Unauthorized to emit driver-location-updated.");
+        socket.disconnect();
+      }
+
       await redisClient.connect();
       console.log("Connected to Redis.");
 
@@ -160,12 +160,12 @@ io.on("connection", async (socket) => {
 
       await redisClient.disconnect();
       console.log("Disconnected from Redis.");
-    } catch (error) {
-      console.error("Error:", error);
-    }
+    });
 
     io.emit(`admin-driver-location-updated-${driverId}`, response);
-  });
+  } catch (error) {
+    console.error("Error:", error);
+  }
 
   socket.on("disconnect", () => {
     console.log(`Socket ${socket.id} disconnected.`);

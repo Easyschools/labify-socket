@@ -96,6 +96,9 @@ async function getDriverData(driverId) {
     }
 }
 
+console.log("dddd");
+console.log(await getDriverData(2));
+
 io.on("connection", async (socket) => {
     console.log(`Socket ${socket.id} connected.`);
 

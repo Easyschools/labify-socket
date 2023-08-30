@@ -119,6 +119,7 @@ io.on("connection", async (socket) => {
       if (role !== "driver") {
         console.log("Admin Unauthorized to emit driver-location-updated.");
         socket.disconnect();
+        return;
       }
 
       await redisClient.connect();

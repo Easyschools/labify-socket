@@ -161,9 +161,10 @@ io.on("connection", async (socket) => {
 
       await redisClient.disconnect();
       console.log("Disconnected from Redis.");
+      
+      io.emit(`admin-driver-location-updated-${driverId}`, response);
     });
 
-    io.emit(`admin-driver-location-updated-${driverId}`, response);
   } catch (error) {
     console.error("Error:", error);
   }

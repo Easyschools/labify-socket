@@ -67,6 +67,8 @@ async function getDriverData(driverId) {
       database: process.env.DB_DATABASE,
     });
 
+    console.log("Connected to MySQL.");
+
     const query = `SELECT
     drivers.id,
     drivers.name,
@@ -84,6 +86,8 @@ async function getDriverData(driverId) {
 
     const [results] = await mysqlClient.execute(query, [driverId]);
     mysqlClient.end();
+
+    console.log("Disconnected from MySQL after query.");
 
     if (results.length > 0) {
       return results[0];
@@ -103,6 +107,7 @@ io.on("connection", async (socket) => {
   const { user, role } = await verifyToken(authToken);
 
   if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+    console.log("Unauthorized.");
     socket.disconnect();
     return;
   }
@@ -111,11 +116,13 @@ io.on("connection", async (socket) => {
 
   socket.on("driver-location-updated", async ({ lat, lng }) => {
     if (role !== "driver") {
+      console.log("Admin Unauthorized to emit driver-location-updated.");
       socket.disconnect();
     }
 
     try {
       await redisClient.connect();
+      console.log("Connected to Redis.");
 
       let driverData = null;
       const driverCachedData = await redisClient.get(`driver-${driverId}`);
@@ -152,6 +159,7 @@ io.on("connection", async (socket) => {
       ).map((item) => JSON.parse(item));
 
       await redisClient.disconnect();
+      console.log("Disconnected from Redis.");
     } catch (error) {
       console.error("Error:", error);
     }

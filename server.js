@@ -30,10 +30,11 @@ const io = new Server(server, {
   },
 });
 
-const redisClient = redis.createClient({
-  host: process.env.REDIS_HOST,
-  port: process.env.REDIS_PORT,
+const redisClient = await redis.createClient({
+  url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
 });
+
+redisClient.on("error", (err) => console.log("Redis Client Error", err));
 
 server.listen(8080, () => {
   const address = server.address();
@@ -161,10 +162,9 @@ io.on("connection", async (socket) => {
 
       await redisClient.disconnect();
       console.log("Disconnected from Redis.");
-      
+
       io.emit(`admin-driver-location-updated-${driverId}`, response);
     });
-
   } catch (error) {
     console.error("Error:", error);
   }

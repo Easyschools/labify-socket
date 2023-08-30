@@ -45,12 +45,7 @@ server.listen(8080, () => {
 });
 
 async function verifyToken(token) {
-    const appURL = process.env.APP_URL.replace(
-        "${APP_DOMAIN}",
-        process.env.APP_DOMAIN
-    );
-
-    const response = await fetch(`https://labify-backend.developnetwork.net/api/getAuth`, {
+    const response = await fetch(`${process.env.APP_DOMAIN}/api/getAuth`, {
         headers: {
             Authorization: `Bearer ${token}`,
         },
@@ -134,8 +129,8 @@ io.on("connection", async (socket) => {
         driverData = driverData || JSON.parse(driverCachedData);
 
         if (
-            (await redisClient.lRange(`points-driver-${driverId}`, 0, -1))
-                .length >= 60
+            (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
+            60
         ) {
             await redisClient.rPop(`points-driver-${driverId}`);
         }

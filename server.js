@@ -35,6 +35,10 @@ server.listen(8080, () => {
   console.log(`Server is listening at ${server.address().port}`);
 });
 
+app.get("/", (req, res) => {
+  res.send("Hello World!");
+});
+
 async function dbConnect() {
   return await mysql.createConnection({
     host: process.env.DB_HOST,
@@ -98,6 +102,10 @@ async function getDriverData(driverId) {
   }
 }
 
+function maxPointsCount(hours, bySeconds) {
+  return (hours * 60 * 60) / bySeconds;
+}
+
 async function locationUpdatedHandler(data, driverId, role) {
   if (role !== "driver") {
     console.log("Admin Unauthorized to emit driver-location-updated.");
@@ -105,7 +113,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     return;
   }
 
-  console.log(data);
+  console.log("Driver: ", driverId, data, Date.now());
 
   await redisClient.connect();
   console.log("Connected to Redis.");
@@ -124,7 +132,8 @@ async function locationUpdatedHandler(data, driverId, role) {
   driverData = driverData || JSON.parse(driverCachedData);
 
   if (
-    (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >= 60
+    (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
+    maxPointsCount(3, 10)
   ) {
     await redisClient.rPop(`points-driver-${driverId}`);
   }

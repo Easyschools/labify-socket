@@ -126,7 +126,11 @@ async function locationUpdatedHandler(data, driverId, role) {
       throw new Error("Driver not found.");
     }
     driverData = driver;
-    await redisClient.set(`driver-${driverId}`, JSON.stringify(driver));
+    await redisClient.setex(
+      `driver-${driverId}`,
+      15 * 60, // 15 minutes
+      JSON.stringify(driver)
+    );
   }
 
   driverData = driverData || JSON.parse(driverCachedData);
@@ -146,6 +150,7 @@ async function locationUpdatedHandler(data, driverId, role) {
       timestamp: Date.now(),
     })
   );
+  await redisClient.expire(`points-driver-${driverId}`, 3 * 60 * 60); // 3 hours
 
   const response = { ...driverData };
   response.points = (

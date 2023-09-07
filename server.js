@@ -115,8 +115,14 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   console.log("Driver: ", driverId, data, Date.now());
 
-  await redisClient.connect();
-  console.log("Connected to Redis.");
+  redisClient
+    .connect()
+    .then((result) => {
+      console.log(result);
+    })
+    .catch((error) => {
+      console.log(error);
+    });
 
   let driverData = null;
   const driverCachedData = await redisClient.get(`driver-${driverId}`);

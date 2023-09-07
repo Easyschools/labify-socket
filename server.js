@@ -134,6 +134,12 @@ async function locationUpdatedHandler(data, driverId, role) {
       15 * 60, // 15 minutes
       JSON.stringify(driver)
     );
+  } else {
+    await redisClient.setEx(
+      `driver-${driverId}`,
+      15 * 60, // 15 minutes
+      JSON.stringify(driverCachedData)
+    );
   }
 
   driverData = driverData || JSON.parse(driverCachedData);
@@ -160,11 +166,12 @@ async function locationUpdatedHandler(data, driverId, role) {
     await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
   ).map((item) => JSON.parse(item));
 
-  redisClient.disconnect()
-  .then(() => console.log("Disconnected from Redis."))
-  .catch((error) => {
-    console.log(error);
-  });
+  redisClient
+    .disconnect()
+    .then(() => console.log("Disconnected from Redis."))
+    .catch((error) => {
+      console.log(error);
+    });
 
   io.emit(`admin-driver-location-updated-${driverId}`, response);
 }

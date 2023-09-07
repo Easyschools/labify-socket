@@ -132,7 +132,7 @@ async function locationUpdatedHandler(data, driverId, role) {
       throw new Error("Driver not found.");
     }
     driverData = driver;
-    await redisClient.setex(
+    await redisClient.setEx(
       `driver-${driverId}`,
       15 * 60, // 15 minutes
       JSON.stringify(driver)

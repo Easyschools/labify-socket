@@ -29,7 +29,6 @@ const io = new Server(server, {
 const redisClient = await redis.createClient({
   url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
 });
-redisClient.on("error", (err) => console.log("Redis Client Error", err));
 
 server.listen(8080, () => {
   console.log(`Server is listening at ${server.address().port}`);
@@ -117,9 +116,7 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   redisClient
     .connect()
-    .then((result) => {
-      console.log(result);
-    })
+    .then(() => console.log("Connected to Redis."))
     .catch((error) => {
       console.log(error);
     });
@@ -163,8 +160,11 @@ async function locationUpdatedHandler(data, driverId, role) {
     await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
   ).map((item) => JSON.parse(item));
 
-  await redisClient.disconnect();
-  console.log("Disconnected from Redis.");
+  redisClient.disconnect()
+  .then(() => console.log("Disconnected from Redis."))
+  .catch((error) => {
+    console.log(error);
+  });
 
   io.emit(`admin-driver-location-updated-${driverId}`, response);
 }

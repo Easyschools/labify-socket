@@ -161,13 +161,21 @@ async function locationUpdatedHandler(data, driverId, role) {
   );
   await redisClient.expire(`points-driver-${driverId}`, 3 * 60 * 60); // 3 hours
 
+  
   const response = { ...driverData };
+  console.log('response before', response)
   response.points = (
     await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
-  ).map((item) => JSON.parse(item));
+  ).map((item) => {
+    console.log('item', item)
+    return JSON.parse(item)
+  });
+
+  console.log('response after', response)
+
 
   redisClient
-    .disconnect()
+    .quit()
     .then(() => console.log("Disconnected from Redis."))
     .catch((error) => {
       console.log(error);

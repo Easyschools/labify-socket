@@ -146,6 +146,8 @@ async function locationUpdatedHandler(data, driverId, role) {
     );
   }
 
+  console.log('driverData', driverData)
+  console.log('driverCachedData', driverCachedData)
   driverData = driverData || JSON.parse(driverCachedData);
 
   if (

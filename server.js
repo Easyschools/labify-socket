@@ -26,9 +26,18 @@ const io = new Server(server, {
   },
 });
 
-const redisClient = await redis.createClient({
-  url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
-});
+let redisClient;
+
+(async () => {
+  redisClient = redis.createClient({
+    url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
+  });
+
+  redisClient.on("error", (error) => console.error(`Error : ${error}`));
+
+  await redisClient.connect();
+  console.log("Connected to Redis.");
+})();
 
 server.listen(8080, () => {
   console.log(`Server is listening at ${server.address().port}`);
@@ -114,13 +123,6 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   console.log("Driver: ", driverId, data, Date.now());
 
-  redisClient
-    .connect()
-    .then(() => console.log("Connected to Redis."))
-    .catch((error) => {
-      console.log(error);
-    });
-
   let driverData = null;
   const driverCachedData = await redisClient.get(`driver-${driverId}`);
   if (!driverCachedData) {
@@ -170,13 +172,6 @@ async function locationUpdatedHandler(data, driverId, role) {
     console.log("item", item);
     return JSON.parse(item);
   });
-
-  redisClient
-    .quit()
-    .then(() => console.log("Disconnected from Redis."))
-    .catch((error) => {
-      console.log(error);
-    });
 
   io.emit(`admin-driver-location-updated-${driverId}`, response);
 }

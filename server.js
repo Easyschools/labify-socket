@@ -125,18 +125,22 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   let driverData = null;
   const driverCachedData = await redisClient.get(`driver-${driverId}`);
+  console.log("1- driverCachedData", driverCachedData);
   if (!driverCachedData) {
+    console.log("2- !null == true");
     const driver = await getDriverData(driverId);
     if (!driver) {
       throw new Error("Driver not found.");
     }
     driverData = driver;
+    console.log("3- driverData", driverData);
     await redisClient.setEx(
       `driver-${driverId}`,
       15 * 60, // 15 minutes
       JSON.stringify(driver)
     );
   } else {
+    console.log("4- else", driverCachedData);
     await redisClient.setEx(
       `driver-${driverId}`,
       15 * 60, // 15 minutes
@@ -146,8 +150,6 @@ async function locationUpdatedHandler(data, driverId, role) {
     );
   }
 
-  console.log('driverData', driverData)
-  console.log('driverCachedData', driverCachedData)
   driverData = driverData || JSON.parse(driverCachedData);
 
   if (

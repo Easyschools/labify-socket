@@ -173,7 +173,6 @@ async function locationUpdatedHandler(data, driverId, role) {
   response.points = (
     await redisClient.lRange(`points-driver-${driverId}`, 0, -1)
   ).map((item) => {
-    console.log("item", item);
     return JSON.parse(item);
   });
 

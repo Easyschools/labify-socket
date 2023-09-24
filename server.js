@@ -6,8 +6,10 @@ import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 import cors from "cors";
 import { Server } from "socket.io";
+import bodyParser from "body-parser";
 
 const app = express();
+app.use(bodyParser.json());
 const server = http.createServer(app);
 dotenv.config();
 
@@ -60,20 +62,8 @@ async function excuteDriverDataQuery(driverId) {
   const mysqlClient = await dbConnect();
   console.log("Connected to MySQL.");
 
-  const query = `SELECT
-  drivers.id,
-  drivers.name,
-  drivers.phone,
-  drivers.email,
-  COUNT(driver_orders.order_id) AS orders_count
-  FROM
-    drivers
-  LEFT JOIN
-    driver_orders ON drivers.id = driver_orders.driver_id
-  WHERE
-    drivers.id = ?
-  GROUP BY
-    drivers.id`;
+  const query = `SELECT drivers.id, drivers.name, drivers.phone, drivers.email, COUNT(driver_orders.order_id) AS orders_count
+  FROM drivers LEFT JOIN driver_orders ON drivers.id = driver_orders.driver_id WHERE drivers.id = ? GROUP BY drivers.id`;
 
   const [results] = await mysqlClient.execute(query, [driverId]);
   mysqlClient.end();
@@ -112,6 +102,173 @@ async function getDriverData(driverId) {
 
 function maxPointsCount(hours, bySeconds) {
   return (hours * 60 * 60) / bySeconds;
+}
+
+async function getActiveDriversDataWithCurrentLocation() {
+  try {
+    let drivers = [];
+    const pattern = "driver-*";
+    const matchingKeys = await redisClient.keys(pattern);
+
+    const promises = matchingKeys.map(async (key) => {
+      const driver = JSON.parse(await redisClient.get(key));
+      const id = key.replace("driver-", "");
+      const [lastPoint] = await redisClient.lRange(
+        `points-driver-${id}`,
+        -1,
+        -1
+      );
+
+      driver.current_location = lastPoint ? JSON.parse(lastPoint) : null;
+      return driver;
+    });
+
+    drivers = await Promise.all(promises);
+
+    return drivers;
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+async function getAssignedDrivers() {
+  try {
+    const mysqlClient = await dbConnect();
+    console.log("Connected to MySQL.");
+
+    const query = `select id, name, phone, email, (select count(*) from orders
+    inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id) as orders_count
+    from drivers where exists (select * from orders
+      inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
+      and (order_status = ? or order_status = ?
+        or (order_status = ? and not exists (select * from order_statuses where orders.id = order_statuses.order_id and order_statuses.type = ?))))`;
+
+    const dateOfToday = new Date().toISOString().split("T")[0];
+    const [results] = await mysqlClient.execute(query, [
+      dateOfToday,
+      "pending",
+      "cancelled",
+      "arrived",
+      "delivery",
+    ]);
+    mysqlClient.end();
+    console.log("Disconnected from MySQL after query.");
+
+    if (results.length > 0) {
+      return results;
+    } else {
+      return [];
+    }
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+async function getIdleDrivers() {
+  try {
+    const mysqlClient = await dbConnect();
+    console.log("Connected to MySQL.");
+
+    const query = `select id, name, phone, email, (select count(*) from orders
+      inner join driver_orders on orders.id = driver_orders.order_id
+      where drivers.id = driver_orders.driver_id) as orders_count from drivers
+      where not exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
+        where drivers.id = driver_orders.driver_id)
+      or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id
+        and date(driver_orders.created_at) <> ?)
+      or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
+        where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
+      and exists (select * from order_statuses where orders.id = order_statuses.order_id and not orders.order_status = ?))`;
+
+    const dateOfToday = new Date().toISOString().split("T")[0];
+    const [results] = await mysqlClient.execute(query, [
+      dateOfToday,
+      dateOfToday,
+      "cancelled",
+    ]);
+    mysqlClient.end();
+    console.log("Disconnected from MySQL after query.");
+
+    if (results.length > 0) {
+      return results;
+    } else {
+      return [];
+    }
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+async function getDriversStates() {
+  try {
+    const activeDrivers = await getActiveDriversDataWithCurrentLocation();
+    const assignedDrivers = await getAssignedDrivers();
+    const idleDrivers = await getIdleDrivers();
+
+    return {
+      active_data: await activeDrivers,
+      assigned_data: await assignedDrivers,
+      idle_data: await idleDrivers,
+      active_count: await activeDrivers.length,
+      assigned_count: await assignedDrivers.length,
+      idle_count: await idleDrivers.length,
+      message: "Drivers listed successfully",
+    };
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+async function getUnassignedOrders() {
+  try {
+    const mysqlClient = await dbConnect();
+    console.log("Connected to MySQL.");
+
+    const query = `select 
+      orders.*, 
+      deliveries.*, 
+      pickups.*, 
+      address_company_delivery.id AS address_company_delivery_id, address_company_delivery.name AS address_company_delivery_name, address_company_delivery.address AS address_company_delivery, 
+      address_doctor_delivery.id AS address_doctor_delivery_id, address_doctor_delivery.name AS address_doctor_delivery_name, address_doctor_delivery.address AS address_doctor_delivery, 
+      address_company_pickup.id AS address_company_pickup_id, address_company_pickup.name AS address_company_pickup_name, address_company_pickup.address AS address_company_pickup, 
+      address_doctor_pickup.id AS address_doctor_pickup_id, address_doctor_pickup.name AS address_doctor_pickup_name, address_doctor_pickup.address AS address_doctor_pickup
+      FROM orders LEFT JOIN deliveries ON deliveries.order_id = orders.id
+        LEFT JOIN pickups ON pickups.order_id = orders.id
+        LEFT JOIN address_companies AS address_company_delivery ON address_company_delivery.id = deliveries.address_company_id
+        LEFT JOIN address_doctors AS address_doctor_delivery ON address_doctor_delivery.id = deliveries.address_doctor_id
+        LEFT JOIN address_companies AS address_company_pickup ON address_company_pickup.id = pickups.address_company_id
+        LEFT JOIN address_doctors AS address_doctor_pickup ON address_doctor_pickup.id = pickups.address_doctor_id
+      WHERE order_status = ?
+      AND NOT EXISTS ( SELECT 1 FROM driver_orders WHERE driver_orders.order_id = orders.id )
+      ORDER BY orders.id DESC`;
+
+    let [results] = await mysqlClient.execute(query, ["pending"]);
+    mysqlClient.end();
+    console.log("Disconnected from MySQL after query.");
+
+    if (results.length > 0) {
+      results = results.map((order) => {
+        return {
+          order_id: order.id,
+          order_code: order.order_code,
+          status_type: order.order_status,
+          service: order.service_type,
+          order_type: order.order_type,
+          pickup_address_name: order[`address_${order.pickup}_pickup_name`],
+          pickup_address: order[`address_${order.pickup}_pickup`],
+          delivery_address_name:
+            order[`address_${order.delivery}_delivery_name`],
+          delivery_address: order[`address_${order.delivery}_delivery`],
+        };
+      });
+
+      return results;
+    } else {
+      return [];
+    }
+  } catch (error) {
+    console.error("Error:", error);
+  }
 }
 
 async function locationUpdatedHandler(data, driverId, role) {
@@ -176,7 +333,14 @@ async function locationUpdatedHandler(data, driverId, role) {
     return JSON.parse(item);
   });
 
-  io.emit(`admin-driver-location-updated-${driverId}`, response);
+  io.to("admin-channel").emit("drivers-updated", async () =>
+    getDriversStates()
+  );
+
+  io.to("admin-channel").emit(
+    `admin-driver-location-updated-${driverId}`,
+    response
+  );
 }
 
 io.on("connection", async (socket) => {
@@ -193,9 +357,26 @@ io.on("connection", async (socket) => {
       return;
     }
 
+    if (role == "admin") {
+      console.log(`admin ${user.id} joined admin-channel.`);
+      socket.join("admin-channel");
+    }
+
     socket.on("driver-location-updated", async (data) =>
       locationUpdatedHandler(data, user.id, role)
     );
+
+    socket.on("orders-updated", () => {
+      io.to("admin-channel").emit("orders-updated", async () =>
+        getUnassignedOrders()
+      );
+    });
+
+    socket.on("drivers-updated", () => {
+      io.to("admin-channel").emit("drivers-updated", async () =>
+        getDriversStates()
+      );
+    });
   } catch (error) {
     console.error("Error:", error);
   }
@@ -203,4 +384,23 @@ io.on("connection", async (socket) => {
   socket.on("disconnect", () => {
     console.log(`Socket ${socket.id} disconnected.`);
   });
+});
+
+app.post("/emit-event", async (req, res) => {
+  if (req.body?.secret !== process.env.SOCKET_EMITTER_SECRET)
+    return res.sendStatus(401);
+
+  const supportedEvents = ["orders-updated", "drivers-updated"];
+
+  if (req.body.event && supportedEvents.includes(req.body.event)) {
+    let data = null;
+    if (req.body.event === "orders-updated") data = await getUnassignedOrders();
+    if (req.body.event === "drivers-updated") data = await getDriversStates();
+
+    io.to("admin-channel").emit(req.body.event, data);
+  }
+
+  return res
+    .json({ message: "Orders updated emitted successfully." })
+    .status(200);
 });

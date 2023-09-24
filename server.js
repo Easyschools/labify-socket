@@ -104,28 +104,31 @@ function maxPointsCount(hours, bySeconds) {
   return (hours * 60 * 60) / bySeconds;
 }
 
+let activeIds = null;
+async function getActiveIds() {
+  const pattern = "driver-*";
+  const matchingKeys = await redisClient.keys(pattern);
+
+  return matchingKeys.map((key) => key.replace("driver-", ""));
+}
+
 async function getActiveDriversDataWithCurrentLocation() {
   try {
-    let drivers = [];
-    const pattern = "driver-*";
-    const matchingKeys = await redisClient.keys(pattern);
+    activeIds = activeIds ?? (await getActiveIds());
 
-    const promises = matchingKeys.map(async (key) => {
-      const driver = JSON.parse(await redisClient.get(key));
-      const id = key.replace("driver-", "");
-      const [lastPoint] = await redisClient.lRange(
-        `points-driver-${id}`,
-        -1,
-        -1
-      );
+    const promises = activeIds.map(async (id) => {
+      const [driver, lastPoint] = await Promise.all([
+        redisClient.get(`driver-${id}`).then(JSON.parse),
+        redisClient
+          .lRange(`points-driver-${id}`, -1, -1)
+          .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+      ]);
 
-      driver.current_location = lastPoint ? JSON.parse(lastPoint) : null;
+      driver.current_location = lastPoint;
       return driver;
     });
 
-    drivers = await Promise.all(promises);
-
-    return drivers;
+    return await Promise.all(promises);
   } catch (error) {
     console.error("Error:", error);
   }
@@ -136,9 +139,18 @@ async function getAssignedDrivers() {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
 
-    const query = `select id, name, phone, email, (select count(*) from orders
+    activeIds = activeIds ?? (await getActiveIds());
+
+    const query =
+      `select id, name, phone, email, (select count(*) from orders
     inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id) as orders_count
-    from drivers where exists (select * from orders
+    from drivers where` +
+      `${
+        (await activeIds).length > 0
+          ? ` drivers.id not in (${(await activeIds).join()}) and`
+          : ``
+      }` +
+      ` exists (select * from orders
       inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
       and (order_status = ? or order_status = ?
         or (order_status = ? and not exists (select * from order_statuses where orders.id = order_statuses.order_id and order_statuses.type = ?))))`;
@@ -169,16 +181,25 @@ async function getIdleDrivers() {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
 
-    const query = `select id, name, phone, email, (select count(*) from orders
+    activeIds = activeIds ?? (await getActiveIds());
+
+    const query =
+      `select id, name, phone, email, (select count(*) from orders
       inner join driver_orders on orders.id = driver_orders.order_id
       where drivers.id = driver_orders.driver_id) as orders_count from drivers
-      where not exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
+      where` +
+      `${
+        (await activeIds).length > 0
+          ? ` drivers.id not in (${(await activeIds).join()}) and`
+          : ``
+      }` +
+      ` not exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
         where drivers.id = driver_orders.driver_id)
       or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id
         and date(driver_orders.created_at) <> ?)
       or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
         where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
-      and exists (select * from order_statuses where orders.id = order_statuses.order_id and not orders.order_status = ?))`;
+      and exists (select * from order_statuses where orders.id = order_statuses.order_id and not orders.order_status = ?));`;
 
     const dateOfToday = new Date().toISOString().split("T")[0];
     const [results] = await mysqlClient.execute(query, [
@@ -201,17 +222,19 @@ async function getIdleDrivers() {
 
 async function getDriversStates() {
   try {
-    const activeDrivers = await getActiveDriversDataWithCurrentLocation();
-    const assignedDrivers = await getAssignedDrivers();
-    const idleDrivers = await getIdleDrivers();
+    const [activeDrivers, assignedDrivers, idleDrivers] = await Promise.all([
+      getActiveDriversDataWithCurrentLocation(),
+      getAssignedDrivers(),
+      getIdleDrivers(),
+    ]);
 
     return {
-      active_data: await activeDrivers,
-      assigned_data: await assignedDrivers,
-      idle_data: await idleDrivers,
-      active_count: await activeDrivers.length,
-      assigned_count: await assignedDrivers.length,
-      idle_count: await idleDrivers.length,
+      active_data: activeDrivers,
+      assigned_data: assignedDrivers,
+      idle_data: idleDrivers,
+      active_count: activeDrivers.length,
+      assigned_count: assignedDrivers.length,
+      idle_count: idleDrivers.length,
       message: "Drivers listed successfully",
     };
   } catch (error) {

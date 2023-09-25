@@ -334,7 +334,7 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   if (
     (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
-    maxPointsCount(3, 10)
+    maxPointsCount(1, 10)
   ) {
     await redisClient.rPop(`points-driver-${driverId}`);
   }
@@ -347,7 +347,7 @@ async function locationUpdatedHandler(data, driverId, role) {
       timestamp: Date.now(),
     })
   );
-  await redisClient.expire(`points-driver-${driverId}`, 3 * 60 * 60); // 3 hours
+  await redisClient.expire(`points-driver-${driverId}`, 1 * 60 * 60); // 1 hour
 
   const response = { ...driverData };
   response.points = (
@@ -355,6 +355,9 @@ async function locationUpdatedHandler(data, driverId, role) {
   ).map((item) => {
     return JSON.parse(item);
   });
+  response.latest_point = JSON.parse(
+    (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
+  );
 
   io.to("admin-channel").emit("drivers-updated", async () =>
     getDriversStates()

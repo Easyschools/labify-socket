@@ -105,11 +105,17 @@ function maxPointsCount(hours, bySeconds) {
 }
 
 let activeIds = null;
+let assignedIds = null;
 async function getActiveIds() {
   const pattern = "driver-*";
   const matchingKeys = await redisClient.keys(pattern);
 
   return matchingKeys.map((key) => key.replace("driver-", ""));
+}
+
+function getAssignedIds(results) {
+  assignedIds = results.map((result) => result.id);
+  return assignedIds;
 }
 
 async function getActiveDriversDataWithCurrentLocation() {
@@ -166,6 +172,8 @@ async function getAssignedDrivers() {
     mysqlClient.end();
     console.log("Disconnected from MySQL after query.");
 
+    getAssignedIds(results);
+
     if (results.length > 0) {
       return results;
     } else {
@@ -182,24 +190,18 @@ async function getIdleDrivers() {
     console.log("Connected to MySQL.");
 
     activeIds = activeIds ?? (await getActiveIds());
+    assignedIds = assignedIds ?? getAssignedIds(await getAssignedDrivers());
+    const excludedIds = [...activeIds, ...assignedIds];
 
     const query =
       `select id, name, phone, email, (select count(*) from orders
       inner join driver_orders on orders.id = driver_orders.order_id
-      where drivers.id = driver_orders.driver_id) as orders_count from drivers
-      where` +
+      where drivers.id = driver_orders.driver_id) as orders_count from drivers` +
       `${
-        (await activeIds).length > 0
-          ? ` drivers.id not in (${(await activeIds).join()}) and`
-          : ``
-      }` +
-      ` not exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
-        where drivers.id = driver_orders.driver_id)
-      or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id
-        and date(driver_orders.created_at) <> ?)
-      or exists (select * from orders inner join driver_orders on orders.id = driver_orders.order_id
-        where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
-      and exists (select * from order_statuses where orders.id = order_statuses.order_id and not orders.order_status = ?));`;
+        excludedIds.length > 0
+          ? ` where drivers.id not in (${excludedIds.join()});`
+          : `;`
+      }`;
 
     const dateOfToday = new Date().toISOString().split("T")[0];
     const [results] = await mysqlClient.execute(query, [

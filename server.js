@@ -361,9 +361,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
   );
 
-  io.to("admin-channel").emit("drivers-updated", async () =>
-    getDriversStates()
-  );
+  io.to("admin-channel").emit("drivers-updated", await getDriversStates());
 
   io.to("admin-channel").emit(
     `admin-driver-location-updated-${driverId}`,
@@ -394,18 +392,17 @@ io.on("connection", async (socket) => {
       locationUpdatedHandler(data, user.id, role)
     );
 
-    socket.on("orders-updated", () => {
-      console.log("orders-updated emitted.")
-      io.to("admin-channel").emit("orders-updated", async () =>
-        getUnassignedOrders()
+    socket.on("orders-updated", async () => {
+      console.log("orders-updated emitted.");
+      io.to("admin-channel").emit(
+        "orders-updated",
+        await getUnassignedOrders()
       );
     });
 
-    socket.on("drivers-updated", () => {
-      console.log("drivers-updated emitted.")
-      io.to("admin-channel").emit("drivers-updated", async () =>
-        getDriversStates()
-      );
+    socket.on("drivers-updated", async () => {
+      console.log("drivers-updated emitted.");
+      io.to("admin-channel").emit("drivers-updated", await getDriversStates());
     });
   } catch (error) {
     console.error("Error:", error);

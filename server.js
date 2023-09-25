@@ -395,12 +395,14 @@ io.on("connection", async (socket) => {
     );
 
     socket.on("orders-updated", () => {
+      console.log("orders-updated emitted.")
       io.to("admin-channel").emit("orders-updated", async () =>
         getUnassignedOrders()
       );
     });
 
     socket.on("drivers-updated", () => {
+      console.log("drivers-updated emitted.")
       io.to("admin-channel").emit("drivers-updated", async () =>
         getDriversStates()
       );

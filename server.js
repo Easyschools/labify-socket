@@ -104,25 +104,19 @@ function maxPointsCount(hours, bySeconds) {
   return (hours * 60 * 60) / bySeconds;
 }
 
-let activeIds = null;
-let assignedIds = null;
 async function getActiveIds() {
   const pattern = "driver-*";
   const matchingKeys = await redisClient.keys(pattern);
 
-  activeIds = matchingKeys.map((key) => key.replace("driver-", ""));
-  return activeIds;
+  return matchingKeys.map((key) => key.replace("driver-", ""));
 }
 
 function getAssignedIds(results) {
-  assignedIds = results.map((result) => result.id);
-  return assignedIds;
+  return results.map((result) => result.id);
 }
 
-async function getActiveDriversDataWithCurrentLocation() {
+async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
-    activeIds = await getActiveIds();
-
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -141,15 +135,10 @@ async function getActiveDriversDataWithCurrentLocation() {
   }
 }
 
-async function getAssignedDrivers() {
+async function getAssignedDrivers(activeIds) {
   try {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
-
-    console.log("activeIds0", activeIds);
-    activeIds = activeIds ?? (await getActiveIds());
-    console.log("activeIds1", activeIds);
-    console.log("activeIds2", await getActiveIds());
 
     const query =
       `select id, name, phone, email, (select count(*) from orders
@@ -175,9 +164,6 @@ async function getAssignedDrivers() {
     ]);
     mysqlClient.end();
     console.log("Disconnected from MySQL after query.");
-
-    getAssignedIds(results);
-
     if (results.length > 0) {
       return results;
     } else {
@@ -188,20 +174,10 @@ async function getAssignedDrivers() {
   }
 }
 
-async function getIdleDrivers() {
+async function getIdleDrivers(activeIds, assignedIds) {
   try {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
-
-    console.log("activeIds0", activeIds);
-    activeIds = activeIds ?? (await getActiveIds());
-    console.log("activeIds1", activeIds);
-    console.log("activeIds2", await getActiveIds());
-
-    console.log("assignedIds0", assignedIds);
-    assignedIds = assignedIds ?? getAssignedIds(await getAssignedDrivers());
-    console.log("assignedIds1", assignedIds);
-    console.log("assignedIds2", getAssignedIds(await getAssignedDrivers()));
 
     const excludedIds = [...activeIds, ...assignedIds];
 
@@ -236,10 +212,11 @@ async function getIdleDrivers() {
 
 async function getDriversStates() {
   try {
+    const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers, idleDrivers] = await Promise.all([
-      getActiveDriversDataWithCurrentLocation(),
-      getAssignedDrivers(),
-      getIdleDrivers(),
+      getActiveDriversDataWithCurrentLocation(activeIds),
+      getAssignedDrivers(activeIds),
+      getIdleDrivers(activeIds, getAssignedIds(assignedDrivers)),
     ]);
 
     return {

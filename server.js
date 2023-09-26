@@ -32,8 +32,7 @@ let redisClient;
 
 (async () => {
   redisClient = redis.createClient({
-    // url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
-    url: `rediss://red-cjmus9the99c73ei0b80:tGjMA0Sks9c5sad2GfWxuYPnm9RPG3Dx@oregon-redis.render.com:6379`,
+    url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
   });
 
   redisClient.on("error", (error) => console.error(`Error : ${error}`));

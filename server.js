@@ -32,7 +32,8 @@ let redisClient;
 
 (async () => {
   redisClient = redis.createClient({
-    url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
+    // url: `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`,
+    url: `rediss://red-cjmus9the99c73ei0b80:tGjMA0Sks9c5sad2GfWxuYPnm9RPG3Dx@oregon-redis.render.com:6379`,
   });
 
   redisClient.on("error", (error) => console.error(`Error : ${error}`));
@@ -213,11 +214,14 @@ async function getIdleDrivers(activeIds, assignedIds) {
 async function getDriversStates() {
   try {
     const activeIds = await getActiveIds();
-    const [activeDrivers, assignedDrivers, idleDrivers] = await Promise.all([
+    const [activeDrivers, assignedDrivers] = await Promise.all([
       getActiveDriversDataWithCurrentLocation(activeIds),
       getAssignedDrivers(activeIds),
-      getIdleDrivers(activeIds, getAssignedIds(assignedDrivers)),
     ]);
+    const idleDrivers = await getIdleDrivers(
+      activeIds,
+      getAssignedIds(assignedDrivers)
+    );
 
     return {
       active_data: activeDrivers,

@@ -121,6 +121,8 @@ function getAssignedIds(results) {
 async function getActiveDriversDataWithCurrentLocation() {
   try {
     activeIds = activeIds ?? (await getActiveIds());
+    console.log("activeIds", activeIds);
+    console.log("activeIds function", await getActiveIds());
 
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([

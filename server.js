@@ -151,14 +151,13 @@ async function getAssignedDrivers(activeIds) {
       }` +
       ` exists (select * from orders
       inner join driver_orders on orders.id = driver_orders.order_id where drivers.id = driver_orders.driver_id and date(driver_orders.created_at) = ?
-      and (order_status = ? or order_status = ?
+      and (order_status = ?
         or (order_status = ? and not exists (select * from order_statuses where orders.id = order_statuses.order_id and order_statuses.type = ?))))`;
 
     const dateOfToday = new Date().toISOString().split("T")[0];
     const [results] = await mysqlClient.execute(query, [
       dateOfToday,
       "pending",
-      "cancelled",
       "arrived",
       "delivery",
     ]);
@@ -195,7 +194,6 @@ async function getIdleDrivers(activeIds, assignedIds) {
     const [results] = await mysqlClient.execute(query, [
       dateOfToday,
       dateOfToday,
-      "cancelled",
     ]);
     mysqlClient.end();
     console.log("Disconnected from MySQL after query.");

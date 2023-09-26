@@ -110,7 +110,8 @@ async function getActiveIds() {
   const pattern = "driver-*";
   const matchingKeys = await redisClient.keys(pattern);
 
-  return matchingKeys.map((key) => key.replace("driver-", ""));
+  activeIds = matchingKeys.map((key) => key.replace("driver-", ""));
+  return activeIds;
 }
 
 function getAssignedIds(results) {
@@ -120,9 +121,7 @@ function getAssignedIds(results) {
 
 async function getActiveDriversDataWithCurrentLocation() {
   try {
-    activeIds = activeIds ?? (await getActiveIds());
-    console.log("activeIds", activeIds);
-    console.log("activeIds function", await getActiveIds());
+    activeIds = await getActiveIds();
 
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
@@ -147,7 +146,10 @@ async function getAssignedDrivers() {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
 
+    console.log("activeIds0", activeIds);
     activeIds = activeIds ?? (await getActiveIds());
+    console.log("activeIds1", activeIds);
+    console.log("activeIds2", await getActiveIds());
 
     const query =
       `select id, name, phone, email, (select count(*) from orders
@@ -191,8 +193,16 @@ async function getIdleDrivers() {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.");
 
+    console.log("activeIds0", activeIds);
     activeIds = activeIds ?? (await getActiveIds());
+    console.log("activeIds1", activeIds);
+    console.log("activeIds2", await getActiveIds());
+
+    console.log("assignedIds0", assignedIds);
     assignedIds = assignedIds ?? getAssignedIds(await getAssignedDrivers());
+    console.log("assignedIds1", assignedIds);
+    console.log("assignedIds2", getAssignedIds(await getAssignedDrivers()));
+
     const excludedIds = [...activeIds, ...assignedIds];
 
     const query =

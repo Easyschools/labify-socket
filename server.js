@@ -100,8 +100,8 @@ async function getDriverData(driverId) {
   }
 }
 
-function maxPointsCount(hours, bySeconds) {
-  return (hours * 60 * 60) / bySeconds;
+function maxPointsCount(minutes, bySeconds) {
+  return (minutes * 60) / bySeconds;
 }
 
 async function getActiveIds() {
@@ -326,7 +326,7 @@ async function locationUpdatedHandler(data, driverId, role) {
 
   if (
     (await redisClient.lRange(`points-driver-${driverId}`, 0, -1)).length >=
-    maxPointsCount(1, 10)
+    maxPointsCount(15, 10)
   ) {
     await redisClient.rPop(`points-driver-${driverId}`);
   }
@@ -339,7 +339,7 @@ async function locationUpdatedHandler(data, driverId, role) {
       timestamp: Date.now(),
     })
   );
-  await redisClient.expire(`points-driver-${driverId}`, 1 * 60 * 60); // 1 hour
+  await redisClient.expire(`points-driver-${driverId}`, 15 * 60); // 15 minutes
 
   const response = { ...driverData };
   response.points = (

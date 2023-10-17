@@ -265,6 +265,7 @@ async function getUnassignedOrders() {
       results = results.map((order) => {
         return {
           order_id: order.id,
+         user_id: order.user_id,
           order_code: order.order_code,
           status_type: order.order_status,
           service: order.service_type,

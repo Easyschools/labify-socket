@@ -41,7 +41,7 @@ let redisClient;
   console.log("Connected to Redis.");
 })();
 
-server.listen(8080, () => {
+server.listen(3000, () => {
   console.log(`Server is listening at ${server.address().port}`);
 });
 
@@ -287,6 +287,71 @@ async function getUnassignedOrders() {
   }
 }
 
+async function getOrderDetialsData(orderId) {
+  try {
+    const mysqlClient = await dbConnect();
+    console.log("Connected to MySQL.",  orderId);
+    const query = `SELECT 
+    orders.*, 
+    deliveries.*, 
+    pickups.*, 
+    order_statuses.*, 
+    address_company_delivery.id AS address_company_delivery_id, 
+    address_company_delivery.name AS address_company_delivery_name, 
+    address_company_delivery.address AS address_company_delivery, 
+    address_doctor_delivery.id AS address_doctor_delivery_id, 
+    address_doctor_delivery.name AS address_doctor_delivery_name, 
+    address_doctor_delivery.address AS address_doctor_delivery, 
+    address_company_pickup.id AS address_company_pickup_id, 
+    address_company_pickup.name AS address_company_pickup_name, 
+    address_company_pickup.address AS address_company_pickup, 
+    address_doctor_pickup.id AS address_doctor_pickup_id, 
+    address_doctor_pickup.name AS address_doctor_pickup_name, 
+    address_doctor_pickup.address AS address_doctor_pickup
+FROM orders 
+LEFT JOIN deliveries ON deliveries.order_id = orders.id
+LEFT JOIN pickups ON pickups.order_id = orders.id
+LEFT JOIN (
+    SELECT order_id, MAX(created_at) AS latest_created_at
+    FROM order_statuses
+    GROUP BY order_id
+) AS order_statuses_max ON order_statuses_max.order_id = orders.id
+LEFT JOIN order_statuses AS order_statuses ON order_statuses.order_id = orders.id AND order_statuses.created_at = order_statuses_max.latest_created_at
+LEFT JOIN address_companies AS address_company_delivery ON address_company_delivery.id = deliveries.address_company_id
+LEFT JOIN address_doctors AS address_doctor_delivery ON address_doctor_delivery.id = deliveries.address_doctor_id
+LEFT JOIN address_companies AS address_company_pickup ON address_company_pickup.id = pickups.address_company_id
+LEFT JOIN address_doctors AS address_doctor_pickup ON address_doctor_pickup.id = pickups.address_doctor_id
+WHERE orders.id = ${orderId} AND orders.order_status IN ('pending', 'pickedup', 'deliveried')
+ORDER BY orders.id DESC`;
+
+    let results = await mysqlClient.execute(query);
+    mysqlClient.end();
+    console.log("Disconnected from MySQL after query.");
+
+    if (results.length > 0) {
+        return {
+          order_id: results[0][0].id,
+          user_id: results[0][0].user_id,
+          order_code: results[0][0].order_code,
+          status_type: results[0][0].order_status,
+          service: results[0][0].service_type,
+          order_type: results[0][0].order_type,
+          pickup_address_name: results[0][0][`address_${results[0][0].pickup}_pickup_name`],
+          pickup_address: results[0][0][`address_${results[0][0].pickup}_pickup`],
+          delivery_address_name:
+          results[0][0][`address_${results[0][0].delivery}_delivery_name`],
+          delivery_address: results[0][0][`address_${results[0][0].delivery}_delivery`],
+          order_status_last: results[0][0].status,
+        };
+
+    } else {
+      return [];
+    }
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
 async function locationUpdatedHandler(data, driverId, role) {
   if (role !== "driver") {
     console.log("Admin Unauthorized to emit driver-location-updated.");
@@ -360,10 +425,19 @@ async function locationUpdatedHandler(data, driverId, role) {
   );
 }
 
+
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
+
   try {
+    socket.on('recived_id', async (data) => {
+   const result = await getOrderDetialsData(data.orderId);
+     
+     console.log(`Socket `,data.orderId);
+
+      io.emit('sendOrderData', result);
+    })
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);

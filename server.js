@@ -292,7 +292,7 @@ async function getOrderDetialsData(orderId) {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.",  orderId);
     const query = `SELECT 
-    orders.*, 
+    orders.*,orders.id AS id_order, 
     deliveries.*, 
     pickups.*, 
     order_statuses.*, 
@@ -327,10 +327,9 @@ ORDER BY orders.id DESC`;
     let results = await mysqlClient.execute(query);
     mysqlClient.end();
     console.log("Disconnected from MySQL after query.");
-
     if (results.length > 0) {
         return {
-          order_id: results[0][0].id,
+          order_id: results[0][0].id_order,
           user_id: results[0][0].user_id,
           order_code: results[0][0].order_code,
           status_type: results[0][0].order_status,
@@ -342,6 +341,7 @@ ORDER BY orders.id DESC`;
           results[0][0][`address_${results[0][0].delivery}_delivery_name`],
           delivery_address: results[0][0][`address_${results[0][0].delivery}_delivery`],
           order_status_last: results[0][0].status,
+          driver_id: results[0][0].driver_id??null,
         };
 
     } else {
@@ -432,7 +432,7 @@ io.on("connection", async (socket) => {
 
   try {
     socket.on('recived_id', async (data) => {
-   const result = await getOrderDetialsData(data.orderId);
+    const result = await getOrderDetialsData(data.orderId);
      
      console.log(`Socket `,data.orderId);
 

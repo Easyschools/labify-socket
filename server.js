@@ -117,17 +117,32 @@ function getAssignedIds(results) {
 
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
-    const promises = activeIds.map(async (id) => {
-      const [driver, lastPoint] = await Promise.all([
-        redisClient.get(`driver-${id}`).then(JSON.parse),
-        redisClient
-          .lRange(`points-driver-${id}`, -1, -1)
-          .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-      ]);
+    // if (role == "admin") {
+      const promises = activeIds.map(async (id) => {
+        const [driver, lastPoint] = await Promise.all([
+          redisClient.get(`driver-${id}`).then(JSON.parse),
+          redisClient
+            .lRange(`points-driver-${id}`, -1, -1)
+            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+        ]);
+  
+        driver.current_location = lastPoint;
+        return driver;
+      });
+    // } else if (role == "company") {
+      // const promises = activeIds.map(async (id) => {
+      //   const [driver, lastPoint] = await Promise.all([
+      //     redisClient.get(`driver-${id}`).then(JSON.parse),
+      //     redisClient
+      //       .lRange(`points-driver-${id}`, -1, -1)
+      //       .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+      //   ]);
+  
+      //   driver.current_location = lastPoint;
+      //   return driver;
+      // });
+    // }
 
-      driver.current_location = lastPoint;
-      return driver;
-    });
 
     return await Promise.all(promises);
   } catch (error) {
@@ -431,13 +446,22 @@ io.on("connection", async (socket) => {
 
 
   try {
-    socket.on('recived_id', async (data) => {
-    const result = await getOrderDetialsData(data.orderId);
+    app.post("/order-event", async (req, res) => {
+    // app.post("/order-event", async (req, res) => {
+      console.log('new',req.body.data);
+  
+      console.log('new IN',req.body.data);
+    const orderId =  req.body.data.value;
+    const result = await getOrderDetialsData(orderId);
      
-     console.log(`Socket `,data.orderId);
+    //  console.log(`Socket `,data.orderId);
 
       io.emit('sendOrderData', result);
-    })
+     console.log(`result  `,result);
+
+    // });
+  });
+
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);

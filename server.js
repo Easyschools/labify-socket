@@ -307,8 +307,9 @@ async function getOrderDetialsData(orderId) {
     const mysqlClient = await dbConnect();
     console.log("Connected to MySQL.",  orderId);
     const query = `SELECT 
-    orders.*,orders.id AS id_order, 
-    deliveries.*, 
+    orders.*,
+    orders.id AS id_order,
+    deliveries.*,
     pickups.*, 
     order_statuses.*, 
     address_company_delivery.id AS address_company_delivery_id, 
@@ -323,23 +324,23 @@ async function getOrderDetialsData(orderId) {
     address_doctor_pickup.id AS address_doctor_pickup_id, 
     address_doctor_pickup.name AS address_doctor_pickup_name, 
     address_doctor_pickup.address AS address_doctor_pickup
-FROM orders 
-LEFT JOIN deliveries ON deliveries.order_id = orders.id
-LEFT JOIN pickups ON pickups.order_id = orders.id
-LEFT JOIN (
+      FROM orders 
+      LEFT JOIN deliveries ON deliveries.order_id = orders.id
+      LEFT JOIN pickups ON pickups.order_id = orders.id
+      LEFT JOIN (
     SELECT order_id, MAX(created_at) AS latest_created_at
     FROM order_statuses
     GROUP BY order_id
-) AS order_statuses_max ON order_statuses_max.order_id = orders.id
-LEFT JOIN order_statuses AS order_statuses ON order_statuses.order_id = orders.id AND order_statuses.created_at = order_statuses_max.latest_created_at
-LEFT JOIN address_companies AS address_company_delivery ON address_company_delivery.id = deliveries.address_company_id
-LEFT JOIN address_doctors AS address_doctor_delivery ON address_doctor_delivery.id = deliveries.address_doctor_id
-LEFT JOIN address_companies AS address_company_pickup ON address_company_pickup.id = pickups.address_company_id
-LEFT JOIN address_doctors AS address_doctor_pickup ON address_doctor_pickup.id = pickups.address_doctor_id
-WHERE orders.id = ${orderId} AND orders.order_status IN ('pending', 'pickedup', 'deliveried')
-ORDER BY orders.id DESC`;
+      ) AS order_statuses_max ON order_statuses_max.order_id = orders.id
+      LEFT JOIN order_statuses AS order_statuses ON order_statuses.order_id = orders.id AND order_statuses.created_at = order_statuses_max.latest_created_at
+      LEFT JOIN address_companies AS address_company_delivery ON address_company_delivery.id = deliveries.address_company_id
+      LEFT JOIN address_doctors AS address_doctor_delivery ON address_doctor_delivery.id = deliveries.address_doctor_id
+      LEFT JOIN address_companies AS address_company_pickup ON address_company_pickup.id = pickups.address_company_id
+      LEFT JOIN address_doctors AS address_doctor_pickup ON address_doctor_pickup.id = pickups.address_doctor_id
+      WHERE orders.id = ? AND orders.order_status IN ('pending', 'pickedup', 'deliveried')
+      ORDER BY orders.id DESC`;
 
-    let results = await mysqlClient.execute(query);
+    let results = await mysqlClient.execute(query,[orderId]);
     mysqlClient.end();
     console.log("Disconnected from MySQL after query.");
     if (results.length > 0) {

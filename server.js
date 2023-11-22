@@ -127,7 +127,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
         ]);
 
         driver.current_location = lastPoint;
-        console.log('admin ', driver);
+        console.log('admin ',driver);
 
         return driver;
       });
@@ -142,7 +142,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
       if (hasOrders.length > 0) {
         driver.current_location = lastPoint;
         drivers.push(driver);
-        console.log('company', driver);
+        console.log('company',driver);
         return driver;
 
 
@@ -437,7 +437,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
   );
 
-  // io.to("admin-channel").emit("drivers-updated", await getDriversStates());
+  io.to("admin-channel").emit("drivers-updated", await getDriversStates());
 
   io.to("admin-channel").emit(
     `admin-driver-location-updated-${driverId}`,
@@ -450,11 +450,7 @@ io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
 
-
-
   try {
-    io.emit("drivers-updated", await getDriversStates());
-
     app.post("/order-event", async (req, res) => {
       // app.post("/order-event", async (req, res) => {
       console.log('new', req.body.data);

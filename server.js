@@ -449,7 +449,15 @@ async function locationUpdatedHandler(data, driverId, role) {
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
+  app.post("/driver-changes-event", async (req, res) => {
+    console.log('driver', req.body.data.value);
 
+    console.log('new IN', req.body.data);
+    const result = true;
+    io.emit('driver-changes', result);
+    console.log(`result  `, result);
+
+  });
   try {
     app.post("/order-event", async (req, res) => {
       // app.post("/order-event", async (req, res) => {
@@ -466,6 +474,8 @@ io.on("connection", async (socket) => {
 
       // });
     });
+
+
 
     const authToken = socket.handshake.headers.authorization;
 

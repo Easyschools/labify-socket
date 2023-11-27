@@ -117,7 +117,7 @@ function getAssignedIds(results) {
 
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
-    if (role == "admin") {
+    // if (role == "admin") {
       const promises = activeIds.map(async (id) => {
         const [driver, lastPoint] = await Promise.all([
           redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -131,23 +131,24 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
 
         return driver;
       });
-    } else if (role == "company") {
-      // Check if the driver has orders associated with the user
-      const hasOrders = await Order.find({
-        user_id: user.id,
-        order_status: { $nin: ["cancelled", "deliveried"] },
-        driver_id: id
-      }).exec();
-      // If the driver has orders associated with the user, include in the result
-      if (hasOrders.length > 0) {
-        driver.current_location = lastPoint;
-        drivers.push(driver);
-        console.log('company',driver);
-        return driver;
+      
+    // } else if (role == "company") {
+    //   // Check if the driver has orders associated with the user
+    //   const hasOrders = await Order.find({
+    //     user_id: user.id,
+    //     order_status: { $nin: ["cancelled", "deliveried"] },
+    //     driver_id: id
+    //   }).exec();
+    //   // If the driver has orders associated with the user, include in the result
+    //   if (hasOrders.length > 0) {
+    //     driver.current_location = lastPoint;
+    //     drivers.push(driver);
+    //     console.log('company',driver);
+    //     return driver;
 
 
-      }
-    }
+    //   }
+    // }
 
 
     return await Promise.all(promises);
@@ -449,10 +450,10 @@ async function locationUpdatedHandler(data, driverId, role) {
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
-  app.post("/driver-changes-event", async (req, res) => {
+  app.post("/driver-event", async (req, res) => {
     console.log('driver', req.body.data.value);
 
-    console.log('new IN', req.body.data);
+    console.log('new IN driver' , req.body.data);
     const result = true;
     io.emit('driver-changes', result);
     console.log(`result  `, result);

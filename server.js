@@ -115,6 +115,48 @@ function getAssignedIds(results) {
   return results.map((result) => result.id);
 }
 
+async function getActiveDriversDataWithCurrentLocationNew(activeIds,role) {
+  try {
+    if (role == "admin") {
+      const promises = activeIds.map(async (id) => {
+        const [driver, lastPoint] = await Promise.all([
+          redisClient.get(`driver-${id}`).then(JSON.parse),
+          redisClient
+            .lRange(`points-driver-${id}`, -1, -1)
+            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+        ]);
+
+        driver.current_location = lastPoint;
+        console.log('admin data  ',driver);
+
+        return driver;
+      });
+      
+    } else if (role == "company") {
+      // Check if the driver has orders associated with the user
+      const hasOrders = await Order.find({
+        user_id: user.id,
+        order_status: { $nin: ["cancelled", "deliveried"] },
+        driver_id: id
+      }).exec();
+      // If the driver has orders associated with the user, include in the result
+      if (hasOrders.length > 0) {
+        driver.current_location = lastPoint;
+        drivers.push(driver);
+        console.log('company',driver);
+        return driver;
+
+
+      }
+    }
+
+    console.log('out',driver);
+
+    return await Promise.all(promises);
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
     // if (role == "admin") {
@@ -223,6 +265,35 @@ async function getIdleDrivers(activeIds, assignedIds) {
     } else {
       return [];
     }
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+
+
+
+async function getDriversStatesNew(role) {
+  try {
+    const activeIds = await getActiveIds();
+    const [activeDrivers, assignedDrivers] = await Promise.all([
+      getActiveDriversDataWithCurrentLocationNew(activeIds,role),
+      getAssignedDrivers(activeIds),
+    ]);
+    const idleDrivers = await getIdleDrivers(
+      activeIds,
+      getAssignedIds(assignedDrivers)
+    );
+
+    return {
+      active_data: activeDrivers,
+      assigned_data: assignedDrivers,
+      idle_data: idleDrivers,
+      active_count: activeDrivers.length,
+      assigned_count: assignedDrivers.length,
+      idle_count: idleDrivers.length,
+      message: "Drivers listed successfully",
+    };
   } catch (error) {
     console.error("Error:", error);
   }
@@ -487,6 +558,7 @@ io.on("connection", async (socket) => {
       socket.disconnect();
       return;
     }
+    io.emit("drivers-updated-new", await getDriversStatesNew(role));
 
     if (role == "admin") {
       console.log(`admin ${user.id} joined admin-channel.`);

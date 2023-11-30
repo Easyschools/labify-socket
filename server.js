@@ -115,65 +115,65 @@ function getAssignedIds(results) {
   return results.map((result) => result.id);
 }
 
-  // async function getActiveDriversDataWithCurrentLocationNew(activeIds,role) {
-  //   try {
-  //     if (role == "admin") {
-  //       const promises = activeIds.map(async (id) => {
-  //         const [driver, lastPoint] = await Promise.all([
-  //           redisClient.get(`driver-${id}`).then(JSON.parse),
-  //           redisClient
-  //             .lRange(`points-driver-${id}`, -1, -1)
-  //             .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-  //         ]);
+// async function getActiveDriversDataWithCurrentLocationNew(activeIds,role) {
+//   try {
+//     if (role == "admin") {
+//       const promises = activeIds.map(async (id) => {
+//         const [driver, lastPoint] = await Promise.all([
+//           redisClient.get(`driver-${id}`).then(JSON.parse),
+//           redisClient
+//             .lRange(`points-driver-${id}`, -1, -1)
+//             .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+//         ]);
 
-  //         driver.current_location = lastPoint;
-  //         console.log('admin data  ',driver);
+//         driver.current_location = lastPoint;
+//         console.log('admin data  ',driver);
 
-  //         return driver;
-  //       });
-        
-  //     } else if (role == "company") {
-  //       // Check if the driver has orders associated with the user
-  //       const hasOrders = await Order.find({
-  //         user_id: user.id,
-  //         order_status: { $nin: ["cancelled", "deliveried"] },
-  //         driver_id: id
-  //       }).exec();
-  //       // If the driver has orders associated with the user, include in the result
-  //       if (hasOrders.length > 0) {
-  //         driver.current_location = lastPoint;
-  //         drivers.push(driver);
-  //         console.log('company',driver);
-  //         return driver;
+//         return driver;
+//       });
+
+//     } else if (role == "company") {
+//       // Check if the driver has orders associated with the user
+//       const hasOrders = await Order.find({
+//         user_id: user.id,
+//         order_status: { $nin: ["cancelled", "deliveried"] },
+//         driver_id: id
+//       }).exec();
+//       // If the driver has orders associated with the user, include in the result
+//       if (hasOrders.length > 0) {
+//         driver.current_location = lastPoint;
+//         drivers.push(driver);
+//         console.log('company',driver);
+//         return driver;
 
 
-  //       }
-  //     }
+//       }
+//     }
 
-  //     console.log('out',driver);
+//     console.log('out',driver);
 
-  //     return await Promise.all(promises);
-  //   } catch (error) {
-  //     console.error("Error:", error);
-  //   }
-  // }
+//     return await Promise.all(promises);
+//   } catch (error) {
+//     console.error("Error:", error);
+//   }
+// }
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
     // if (role == "admin") {
-      const promises = activeIds.map(async (id) => {
-        const [driver, lastPoint] = await Promise.all([
-          redisClient.get(`driver-${id}`).then(JSON.parse),
-          redisClient
-            .lRange(`points-driver-${id}`, -1, -1)
-            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-        ]);
+    const promises = activeIds.map(async (id) => {
+      const [driver, lastPoint] = await Promise.all([
+        redisClient.get(`driver-${id}`).then(JSON.parse),
+        redisClient
+          .lRange(`points-driver-${id}`, -1, -1)
+          .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+      ]);
 
-        driver.current_location = lastPoint;
-        console.log('admin ',driver);
+      driver.current_location = lastPoint;
+      console.log('admin ', driver);
 
-        return driver;
-      });
-      
+      return driver;
+    });
+
     // } else if (role == "company") {
     //   // Check if the driver has orders associated with the user
     //   const hasOrders = await Order.find({
@@ -521,16 +521,13 @@ async function locationUpdatedHandler(data, driverId, role) {
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
 
-  app.post("/driver-event", async (req, res) => {
-    console.log('driver-event Change', req.body.data.value);
 
-    console.log('new IN driver' , req.body.data);
-    const result = true;
-    io.emit('driver-changes', result);
-    console.log(`result From Driver Change `, result);
 
-  });
+
+
+
   try {
+
     app.post("/order-event", async (req, res) => {
       // app.post("/order-event", async (req, res) => {
       console.log('new', req.body.data);
@@ -577,10 +574,26 @@ io.on("connection", async (socket) => {
       );
     });
 
+    socket.on("change-submited", async () => {
+      console.log('final  change-submited to send to app =', 1);
+      io.emit("driver-changes", 1);
+    });
+
     socket.on("drivers-updated", async () => {
       console.log("drivers-updated emitted.");
       io.to("admin-channel").emit("drivers-updated", await getDriversStates());
     });
+
+
+    // console.log('driver-event Change', req.body.data.value);
+
+    // console.log('new IN driver', req.body.data);
+    // const result = true;
+    // io.emit('driver-changes', result);
+    // console.log(`result From Driver Change `, result);
+
+
+
   } catch (error) {
     console.error("Error:", error);
   }
@@ -607,4 +620,27 @@ app.post("/emit-event", async (req, res) => {
   return res
     .json({ message: "Orders updated emitted successfully." })
     .status(200);
+});
+app.post("/driver-event", async (req, res) => {
+
+  if (req.body?.secret !== process.env.SOCKET_EMITTER_SECRET)
+    return res.sendStatus(401);
+
+  const supportedEvents = ["change-submited"];
+
+  if (req.body.event && supportedEvents.includes(req.body.event)) {
+    let data = null;
+    if (req.body.event === "change-submited") data =  1;
+
+    // console.log('driver-event Change', req.body.data.value); // Debugging statement to check the value of req.body.data.value
+    console.log('Socket event emitted:', req.body.event, data); // Debugging statement to check if the socket event is emitted
+    // io.to("admin-channel").emit("change-submited", data);
+    io.emit("driver-changes", data);
+  } else {
+    console.log('Unsupported event:', req.body.event); // Debugging statement to check if the event is supported
+  }
+
+  return res
+    .status(200)
+    .json({ message: 1 });
 });

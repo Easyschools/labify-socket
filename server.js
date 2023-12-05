@@ -159,6 +159,8 @@ function getAssignedIds(results) {
 // }
 async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
   try {
+    console.log(' getActiveDriversDataWithCurrentLocation  first ', role);
+
     if (role == "admin") {
       console.log(' getActiveDriversDataWithCurrentLocation  admin ', driver);
     const promises = activeIds.map(async (id) => {

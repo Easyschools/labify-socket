@@ -174,6 +174,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
       return driver;
     });
 
+    
     // } else if (role == "company") {
       // Check if the driver has orders associated with the user
       const hasOrders = await Order.find({

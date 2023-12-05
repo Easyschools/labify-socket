@@ -552,7 +552,7 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-    let newRole= await verifyToken(authToken);
+    this.newRole= await verifyToken(authToken);
     console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
 
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {

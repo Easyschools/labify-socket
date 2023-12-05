@@ -157,7 +157,7 @@ function getAssignedIds(results) {
 //     console.error("Error:", error);
 //   }
 // }
-async function getActiveDriversDataWithCurrentLocation(activeIds) {
+async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
   try {
     if (role == "admin") {
     const promises = activeIds.map(async (id) => {
@@ -174,7 +174,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
       return driver;
     });
 
-    
+
     // } else if (role == "company") {
       // Check if the driver has orders associated with the user
       const hasOrders = await Order.find({
@@ -304,7 +304,7 @@ async function getDriversStates() {
   try {
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([
-      getActiveDriversDataWithCurrentLocation(activeIds),
+      getActiveDriversDataWithCurrentLocation(activeIds,role),
       getAssignedDrivers(activeIds),
     ]);
     const idleDrivers = await getIdleDrivers(
@@ -613,7 +613,7 @@ app.post("/emit-event", async (req, res) => {
   if (req.body.event && supportedEvents.includes(req.body.event)) {
     let data = null;
     if (req.body.event === "orders-updated") data = await getUnassignedOrders();
-    if (req.body.event === "drivers-updated") data = await getDriversStates();
+    if (req.body.event === "drivers-updated") data = await getDriversStates(role);
 
     io.to("admin-channel").emit(req.body.event, data);
   }

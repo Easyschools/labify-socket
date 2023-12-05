@@ -582,7 +582,7 @@ io.on("connection", async (socket) => {
 
     socket.on("drivers-updated", async () => {
       console.log("drivers-updated emitted.");
-      io.to("admin-channel").emit("drivers-updated", await getDriversStates(user, role));
+      io.to("admin-channel").emit("drivers-updated", await getDriversStates(user.id, user.name));
     });
 
 

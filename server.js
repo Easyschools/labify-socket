@@ -301,7 +301,7 @@ async function getIdleDrivers(activeIds, assignedIds) {
 
 async function getDriversStates(user, role) {
   try {
-    console.log('user', user, 'role' ,role);
+    console.log('user', user, 'role', role);
 
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([
@@ -551,7 +551,7 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-console.log('login  user',user, 'login  role' , role );
+    console.log(authToken, 'login  user', user, 'login  role', role);
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();

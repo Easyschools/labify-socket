@@ -300,7 +300,7 @@ async function getIdleDrivers(activeIds, assignedIds) {
 //   }
 // }
 
-async function getDriversStates() {
+async function getDriversStates(role) {
   try {
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([
@@ -582,7 +582,7 @@ io.on("connection", async (socket) => {
 
     socket.on("drivers-updated", async () => {
       console.log("drivers-updated emitted.");
-      io.to("admin-channel").emit("drivers-updated", await getDriversStates());
+      io.to("admin-channel").emit("drivers-updated", await getDriversStates(role));
     });
 
 

@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import { Server } from "socket.io";
 import bodyParser from "body-parser";
+let newRole;
 
 const app = express();
 app.use(bodyParser.json());
@@ -160,6 +161,8 @@ function getAssignedIds(results) {
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
     // if (role == "admin") {
+    console.log("getActiveDriversDataWithCurrentLocation Role: "+this.newRole);
+
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -299,10 +302,8 @@ async function getIdleDrivers(activeIds, assignedIds) {
 //   }
 // }
 
-async function getDriversStates(user, role) {
+async function getDriversStates() {
   try {
-    console.log('user', user, 'role', role);
-
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([
       getActiveDriversDataWithCurrentLocation(activeIds),
@@ -511,7 +512,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
   );
 
-  io.to("admin-channel").emit("drivers-updated", await getDriversStates(role));
+  io.to("admin-channel").emit("drivers-updated", await getDriversStates());
 
   io.to("admin-channel").emit(
     `admin-driver-location-updated-${driverId}`,
@@ -547,10 +548,11 @@ io.on("connection", async (socket) => {
     });
 
 
+
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-    console.log(authToken, 'login  user', user.id,'name',user.role ,'login  role', role);
+
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
@@ -582,7 +584,7 @@ io.on("connection", async (socket) => {
 
     socket.on("drivers-updated", async () => {
       console.log("drivers-updated emitted.");
-      io.to("admin-channel").emit("drivers-updated", await getDriversStates(user.id, user.name));
+      io.to("admin-channel").emit("drivers-updated", await getDriversStates());
     });
 
 
@@ -607,7 +609,7 @@ io.on("connection", async (socket) => {
 app.post("/emit-event", async (req, res) => {
   if (req.body?.secret !== process.env.SOCKET_EMITTER_SECRET)
     return res.sendStatus(401);
-console.log('emit-event' ,user.id, 'role', user.role);
+
   const supportedEvents = ["orders-updated", "drivers-updated"];
 
   if (req.body.event && supportedEvents.includes(req.body.event)) {

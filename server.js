@@ -547,7 +547,6 @@ io.on("connection", async (socket) => {
     });
 
 
-
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);

@@ -301,7 +301,7 @@ async function getIdleDrivers(activeIds, assignedIds) {
 
 async function getDriversStates(user, role) {
   try {
-    console.log(user, role);
+    console.log('user', user, 'role' ,role);
 
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([

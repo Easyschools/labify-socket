@@ -641,7 +641,7 @@ app.post("/driver-event", async (req, res) => {
     // console.log('driver-event Change', req.body.data.value); // Debugging statement to check the value of req.body.data.value
     console.log('Socket event emitted:', req.body.event, data); // Debugging statement to check if the socket event is emitted
     // io.to("admin-channel").emit("change-submited", data);
-    io.to("admin-channel").emit("driver-changes", data);
+    io.emit("driver-changes", data);
   } else {
     console.log('Unsupported event:', req.body.event); // Debugging statement to check if the event is supported
   }

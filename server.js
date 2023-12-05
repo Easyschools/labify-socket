@@ -607,7 +607,7 @@ io.on("connection", async (socket) => {
 app.post("/emit-event", async (req, res) => {
   if (req.body?.secret !== process.env.SOCKET_EMITTER_SECRET)
     return res.sendStatus(401);
-
+console.log('emit-event' ,user.id, 'role', user.role);
   const supportedEvents = ["orders-updated", "drivers-updated"];
 
   if (req.body.event && supportedEvents.includes(req.body.event)) {

@@ -161,7 +161,7 @@ function getAssignedIds(results) {
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
     // if (role == "admin") {
-    console.log("getActiveDriversDataWithCurrentLocation Role: ",this.newRole);
+    console.log("getActiveDriversDataWithCurrentLocation Role: ",this.newRole?.role);
 
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
@@ -552,7 +552,8 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-    let newRole=user?.role;
+    let newRole= await verifyToken(authToken);
+    console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.role);
 
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");

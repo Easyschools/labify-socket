@@ -553,7 +553,7 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
     let newRole= await verifyToken(authToken);
-    console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.role);
+    console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
 
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");

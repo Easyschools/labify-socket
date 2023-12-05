@@ -169,7 +169,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
       ]);
 
       driver.current_location = lastPoint;
-      console.log('admin ', driver);
+      console.log(' getActiveDriversDataWithCurrentLocation  admin ', driver);
 
       return driver;
     });
@@ -186,7 +186,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
       if (hasOrders.length > 0) {
         driver.current_location = lastPoint;
         drivers.push(driver);
-        console.log('company',driver);
+        console.log('getActiveDriversDataWithCurrentLocation company',driver);
         return driver;
 
 

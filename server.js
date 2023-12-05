@@ -157,12 +157,9 @@ function getAssignedIds(results) {
 //     console.error("Error:", error);
 //   }
 // }
-async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
+async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
-    console.log(' getActiveDriversDataWithCurrentLocation  first ', role);
-
-    if (role == "admin") {
-      console.log(' getActiveDriversDataWithCurrentLocation  admin ', driver);
+    // if (role == "admin") {
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -172,28 +169,28 @@ async function getActiveDriversDataWithCurrentLocation(activeIds,role) {
       ]);
 
       driver.current_location = lastPoint;
+      console.log('admin ', driver);
 
       return driver;
     });
 
+    // } else if (role == "company") {
+    //   // Check if the driver has orders associated with the user
+    //   const hasOrders = await Order.find({
+    //     user_id: user.id,
+    //     order_status: { $nin: ["cancelled", "deliveried"] },
+    //     driver_id: id
+    //   }).exec();
+    //   // If the driver has orders associated with the user, include in the result
+    //   if (hasOrders.length > 0) {
+    //     driver.current_location = lastPoint;
+    //     drivers.push(driver);
+    //     console.log('company',driver);
+    //     return driver;
 
-    } else if (role == "company") {
-      // Check if the driver has orders associated with the user
-      console.log('getActiveDriversDataWithCurrentLocation company',driver);
-      const hasOrders = await Order.find({
-        user_id: user.id,
-        order_status: { $nin: ["cancelled", "deliveried"] },
-        driver_id: id
-      }).exec();
-      // If the driver has orders associated with the user, include in the result
-      if (hasOrders.length > 0) {
-        driver.current_location = lastPoint;
-        drivers.push(driver);
-        return driver;
 
-
-      }
-    }
+    //   }
+    // }
 
 
     return await Promise.all(promises);
@@ -302,18 +299,18 @@ async function getIdleDrivers(activeIds, assignedIds) {
 //   }
 // }
 
-async function getDriversStates(role) {
+async function getDriversStates() {
   try {
     const activeIds = await getActiveIds();
     const [activeDrivers, assignedDrivers] = await Promise.all([
-      getActiveDriversDataWithCurrentLocation(activeIds,role),
+      getActiveDriversDataWithCurrentLocation(activeIds),
       getAssignedDrivers(activeIds),
     ]);
     const idleDrivers = await getIdleDrivers(
       activeIds,
       getAssignedIds(assignedDrivers)
     );
-console.log('activeIds',activeIds,'activeDrivers',activeDrivers,'assignedDrivers',assignedDrivers);
+
     return {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,
@@ -512,7 +509,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
   );
 
-  io.to("admin-channel").emit("drivers-updated", await getDriversStates(role));
+  io.to("admin-channel").emit("drivers-updated", await getDriversStates());
 
   io.to("admin-channel").emit(
     `admin-driver-location-updated-${driverId}`,
@@ -584,7 +581,7 @@ io.on("connection", async (socket) => {
 
     socket.on("drivers-updated", async () => {
       console.log("drivers-updated emitted.");
-      io.to("admin-channel").emit("drivers-updated", await getDriversStates(role));
+      io.to("admin-channel").emit("drivers-updated", await getDriversStates());
     });
 
 
@@ -615,7 +612,7 @@ app.post("/emit-event", async (req, res) => {
   if (req.body.event && supportedEvents.includes(req.body.event)) {
     let data = null;
     if (req.body.event === "orders-updated") data = await getUnassignedOrders();
-    if (req.body.event === "drivers-updated") data = await getDriversStates(role);
+    if (req.body.event === "drivers-updated") data = await getDriversStates();
 
     io.to("admin-channel").emit(req.body.event, data);
   }

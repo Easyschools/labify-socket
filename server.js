@@ -550,7 +550,7 @@ io.on("connection", async (socket) => {
 
       //  console.log(`Socket `,data.orderId);
 
-      io.emit('sendOrderData', result);
+      io.to.("admin-channel").emit('sendOrderData', result);
       console.log(`result  `, result);
 
       // });
@@ -564,7 +564,6 @@ io.on("connection", async (socket) => {
     // this.newRole= await verifyToken(authToken);
     globalRole = user.role; // Assign the value to the global variable
     // console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
-    console.log("verifyToken Role: Auth ",user.id ,'role' ,user.role, typeof(user));
 
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");

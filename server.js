@@ -79,10 +79,9 @@ async function verifyToken(token) {
         Authorization: `Bearer ${token}`,
       },
     });
-    const responseBody = await response.json(); // Read the response body only once
 
-    console.log("login data", await response.json());
-    return responseBody;
+    console.log("login data verifyToken", await response.json());
+    return await response.json();
 
   } catch (error) {
     console.error("Error:", error);

@@ -171,10 +171,11 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
         ]);
 
         driver.current_location = lastPoint;
-        console.log('driver data active admin',  promises);
+        console.log('driver data active admin new',  driver);
         console.log('getActiveDriversDataWithCurrentLocation admin ', driver);
 
-           return await Promise.all(promises);
+        // return driver;
+    return await Promise.all(promises);
 
       });
 

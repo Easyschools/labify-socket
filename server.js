@@ -74,6 +74,8 @@ async function excuteDriverDataQuery(driverId) {
 
 async function verifyToken(token) {
   try {
+    console.log("login Token",token);
+
     const response = await fetch(`${process.env.APP_DOMAIN}/api/getAuth`, {
       headers: {
         Authorization: `Bearer ${token}`,

@@ -177,24 +177,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
         return driver;
       });
 
-    } else if (globalRole == "company") {
-      // Check if the driver has orders associated with the user
-      const hasOrders = await Order.find({
-        user_id: user.id,
-        order_status: { $nin: ["cancelled", "deliveried"] },
-        driver_id: id
-      }).exec();
-      // If the driver has orders associated with the user, include in the result
-      if (hasOrders.length > 0) {
-        driver.current_location = lastPoint;
-        drivers.push(driver);
-        console.log('driver data active company' ,  driver);
-        console.log('getActiveDriversDataWithCurrentLocation company ', driver);
-        return driver;
-
-
-      }
-    }
+    } 
 
     // return await Promise.all(promises);
   } catch (error) {

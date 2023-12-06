@@ -566,7 +566,7 @@ io.on("connection", async (socket) => {
     // console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
     console.log("verifyToken Role: Auth ",user.id ,'role' ,user.role, typeof(user));
 
-    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+    if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
       return;

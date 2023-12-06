@@ -174,7 +174,8 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
         console.log('driver data active admin',  promises);
         console.log('getActiveDriversDataWithCurrentLocation admin ', driver);
 
-        return driver;
+           return await Promise.all(promises);
+
       });
 
     } 

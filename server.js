@@ -84,6 +84,8 @@ async function verifyToken(token) {
     console.log('login ',response.json() );
     return await response.json();
   } catch (error) {
+    console.log('error ',response.json() );
+    
     console.error("Error:", error);
   }
 }

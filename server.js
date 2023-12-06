@@ -552,7 +552,7 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-    globalRole = user.role; // Assign the value to the global variable
+    // globalRole = user.role; // Assign the value to the global variable
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();

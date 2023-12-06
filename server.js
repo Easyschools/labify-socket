@@ -162,13 +162,13 @@ async function getActiveDriversDataWithCurrentLocation(activeIds, role) {
   try {
 
      if (role == "admin") {
-     console.log("getActiveDriversDataWithCurrentLocation admin Role: ",this.newRole?.role);
+     console.log("getActiveDriversDataWithCurrentLocation admin Role: ",role);
      }else if (role === "company")
      {
-     console.log("getActiveDriversDataWithCurrentLocation company Role: ",this.newRole?.role);
+     console.log("getActiveDriversDataWithCurrentLocation company Role: ",role);
 
      }else {
-     console.log("getActiveDriversDataWithCurrentLocation else Role: ",this.newRole?.role);
+     console.log("getActiveDriversDataWithCurrentLocation else Role: ",role);
 
      }
     const promises = activeIds.map(async (id) => {

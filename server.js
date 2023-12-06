@@ -80,7 +80,7 @@ async function verifyToken(token) {
       },
     });
 
-    console.log(await response.json());
+    console.log("login data", await response.json());
     return await response.json();
 
   } catch (error) {

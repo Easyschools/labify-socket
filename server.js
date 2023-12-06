@@ -210,7 +210,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
           }
     
           // If no orders are associated, return null (not included in the result)
-          return null;
+          // return null;
         });
     
         // Filter out null values (drivers without orders)
@@ -230,7 +230,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
 
     //   return driver;
     // });
-
+      }
 
     // return await Promise.all(promises);
   } catch (error) {

@@ -160,28 +160,29 @@ function getAssignedIds(results) {
 // }
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
- 
     if (globalRole == "admin") {
-      const promises = activeIds.map(async (id) => {
-        const [driver, lastPoint] = await Promise.all([
-          redisClient.get(`driver-${id}`).then(JSON.parse),
-          redisClient
-            .lRange(`points-driver-${id}`, -1, -1)
-            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-        ]);
+      console.log('getActiveDriversDataWithCurrentLocation admin ', globalRole);
 
-        driver.current_location = lastPoint;
-        console.log('driver data active admin new',  driver);
-        console.log('getActiveDriversDataWithCurrentLocation admin ', driver);
+    } else if (globalRole == "company") {
+      console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
 
-        // return driver;
+    }
+    const promises = activeIds.map(async (id) => {
+      const [driver, lastPoint] = await Promise.all([
+        redisClient.get(`driver-${id}`).then(JSON.parse),
+        redisClient
+          .lRange(`points-driver-${id}`, -1, -1)
+          .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+      ]);
+
+      driver.current_location = lastPoint;
+      console.log('admin ', driver);
+
+      return driver;
+    });
+
+
     return await Promise.all(promises);
-
-      });
-
-    } 
-
-    // return await Promise.all(promises);
   } catch (error) {
     console.error("Error:", error);
   }
@@ -298,7 +299,7 @@ async function getDriversStates() {
       activeIds,
       getAssignedIds(assignedDrivers)
     );
-console.log('activeDrivers ',activeDrivers);
+console.log('getDriversStates',activeDrivers);
     return {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,

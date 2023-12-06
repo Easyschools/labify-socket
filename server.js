@@ -560,7 +560,7 @@ io.on("connection", async (socket) => {
 
 
     const authToken = socket.handshake.headers.authorization;
-
+console.log(await verifyToken(authToken));
     const { user, role } = await verifyToken(authToken);
     // this.newRole= await verifyToken(authToken);
     // globalRole = user.role; // Assign the value to the global variable

@@ -550,7 +550,7 @@ io.on("connection", async (socket) => {
 
       //  console.log(`Socket `,data.orderId);
 
-      io.to.("admin-channel").emit('sendOrderData', result);
+      io.to("admin-channel").emit('sendOrderData', result);
       console.log(`result  `, result);
 
       // });
@@ -560,7 +560,7 @@ io.on("connection", async (socket) => {
 
     const authToken = socket.handshake.headers.authorization;
 
-    const { user } = await verifyToken(authToken);
+    const { user, role } = await verifyToken(authToken);
     // this.newRole= await verifyToken(authToken);
     globalRole = user.role; // Assign the value to the global variable
     // console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);

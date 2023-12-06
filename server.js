@@ -202,7 +202,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
               AND orders.order_status NOT IN ('cancelled', 'deliveried')
               AND drivers.driver_id = ?
           `, [user.id, id]);
-    
+    console.log('getActiveDriversDataWithCurrentLocation orders',orders);
           // If the driver has orders associated with the user, include in the result
           if (orders.length > 0) {
             console.log('company', driver);

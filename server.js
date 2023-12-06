@@ -164,16 +164,16 @@ function getAssignedIds(results) {
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
 
-     if (globalRole == "admin") {
-     console.log("getActiveDriversDataWithCurrentLocation admin globalRole: ",globalRole);
-     }else if (globalRole === "company")
-     {
-     console.log("getActiveDriversDataWithCurrentLocation company globalRole: ",globalRole);
+    //  if (globalRole == "admin") {
+    //  console.log("getActiveDriversDataWithCurrentLocation admin globalRole: ",globalRole);
+    //  }else if (globalRole === "company")
+    //  {
+    //  console.log("getActiveDriversDataWithCurrentLocation company globalRole: ",globalRole);
 
-     }else {
-     console.log("getActiveDriversDataWithCurrentLocation else globalRole: ",globalRole);
+    //  }else {
+    //  console.log("getActiveDriversDataWithCurrentLocation else globalRole: ",globalRole);
 
-     }
+    //  }
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -530,7 +530,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     response
   );
 }
-let globalRole; // Declare the global variable
+// let globalRole; // Declare the global variable
 
 
 io.on("connection", async (socket) => {
@@ -565,7 +565,7 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
     // this.newRole= await verifyToken(authToken);
-    globalRole = user.role; // Assign the value to the global variable
+    // globalRole = user.role; // Assign the value to the global variable
     // console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
 
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {

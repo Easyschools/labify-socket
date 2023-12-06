@@ -566,7 +566,7 @@ console.log(await verifyToken(authToken));
     // globalRole = user.role; // Assign the value to the global variable
     console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",user.id);
 
-    if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
+    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
       return;

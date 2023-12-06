@@ -312,7 +312,7 @@ async function getDriversStates() {
       activeIds,
       getAssignedIds(assignedDrivers)
     );
-
+console.log('activeDrivers ',activeDrivers);
     return {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,

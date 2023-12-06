@@ -160,14 +160,8 @@ function getAssignedIds(results) {
 // }
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
+ 
     if (globalRole == "admin") {
-      console.log('getActiveDriversDataWithCurrentLocation admin ', globalRole);
-
-    } else if (globalRole == "company") {
-      console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
-
-    }
-    if (role == "admin") {
       const promises = activeIds.map(async (id) => {
         const [driver, lastPoint] = await Promise.all([
           redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -177,12 +171,12 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
         ]);
 
         driver.current_location = lastPoint;
-        console.log('admin ', driver);
+        console.log('getActiveDriversDataWithCurrentLocation admin ', driver);
 
         return driver;
       });
 
-    } else if (role == "company") {
+    } else if (globalRole == "company") {
       // Check if the driver has orders associated with the user
       const hasOrders = await Order.find({
         user_id: user.id,
@@ -193,7 +187,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
       if (hasOrders.length > 0) {
         driver.current_location = lastPoint;
         drivers.push(driver);
-        console.log('company', driver);
+        console.log('getActiveDriversDataWithCurrentLocation company ', driver);
         return driver;
 
 

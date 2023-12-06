@@ -550,7 +550,7 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
 
-    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+    if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
       return;

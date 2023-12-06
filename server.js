@@ -201,7 +201,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
             WHERE orders.user_id = ? 
               AND orders.order_status NOT IN ('cancelled', 'deliveried')
               AND drivers.driver_id = ?
-          `, [user.id, id]);
+          `, [company.id, id]);
     console.log('getActiveDriversDataWithCurrentLocation orders',orders);
           // If the driver has orders associated with the user, include in the result
           if (orders.length > 0) {
@@ -557,6 +557,7 @@ async function locationUpdatedHandler(data, driverId, role) {
 }
 
 let globalRole; // Declare the global variable
+let company; // Declare the global variable
 
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
@@ -590,6 +591,7 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
     globalRole = user.role; // Assign the value to the global variable
+    company = user; // Assign the value to the global variable
 
     if (!authToken || !user || ["admin", "company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");

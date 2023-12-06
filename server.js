@@ -182,7 +182,7 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
     } else if (globalRole == "company") {
       console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
 
-      try {
+
         const promises = activeIds.map(async (id) => {
           const [driver, lastPoint] = await Promise.all([
             redisClient.get(`driver-${id}`).then(JSON.parse),

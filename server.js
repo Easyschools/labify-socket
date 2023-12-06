@@ -517,6 +517,7 @@ async function locationUpdatedHandler(data, driverId, role) {
   );
 }
 
+let globalRole; // Declare the global variable
 
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
@@ -549,7 +550,7 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
-
+    globalRole = user.role; // Assign the value to the global variable
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
@@ -561,7 +562,9 @@ io.on("connection", async (socket) => {
       console.log(`admin ${user.id} joined admin-channel.`);
       socket.join("admin-channel");
     }
-
+    if (role == "company") {
+      console.log(`company joined ${user.id} .`);
+    }
     socket.on("driver-location-updated", async (data) =>
       locationUpdatedHandler(data, user.id, role)
     );

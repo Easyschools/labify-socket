@@ -571,6 +571,9 @@ io.on("connection", async (socket) => {
       socket.join("admin-channel");
     }
 
+    if (role == "company") {
+      console.log(`company ${user.id} joined company-channel.`);
+    }
     socket.on("driver-location-updated", async (data) =>
       locationUpdatedHandler(data, user.id, role)
     );

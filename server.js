@@ -158,11 +158,19 @@ function getAssignedIds(results) {
 //     console.error("Error:", error);
 //   }
 // }
-async function getActiveDriversDataWithCurrentLocation(activeIds) {
+async function getActiveDriversDataWithCurrentLocation(activeIds, role) {
   try {
-    // if (role == "admin") {
-    // console.log("getActiveDriversDataWithCurrentLocation Role: ",this.newRole?.role);
 
+     if (role == "admin") {
+     console.log("getActiveDriversDataWithCurrentLocation admin Role: ",this.newRole?.role);
+     }else if (role === "company")
+     {
+     console.log("getActiveDriversDataWithCurrentLocation company Role: ",this.newRole?.role);
+
+     }else {
+     console.log("getActiveDriversDataWithCurrentLocation else Role: ",this.newRole?.role);
+
+     }
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),

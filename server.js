@@ -158,17 +158,17 @@ function getAssignedIds(results) {
 //     console.error("Error:", error);
 //   }
 // }
-async function getActiveDriversDataWithCurrentLocation(activeIds, role) {
+async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
 
-     if (role == "admin") {
-     console.log("getActiveDriversDataWithCurrentLocation admin Role: ",role);
-     }else if (role === "company")
+     if (globalRole == "admin") {
+     console.log("getActiveDriversDataWithCurrentLocation admin Role: ",globalRole);
+     }else if (globalRole === "company")
      {
-     console.log("getActiveDriversDataWithCurrentLocation company Role: ",role);
+     console.log("getActiveDriversDataWithCurrentLocation company Role: ",globalRole);
 
      }else {
-     console.log("getActiveDriversDataWithCurrentLocation else Role: ",role);
+     console.log("getActiveDriversDataWithCurrentLocation else Role: ",globalRole);
 
      }
     const promises = activeIds.map(async (id) => {
@@ -527,6 +527,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     response
   );
 }
+let globalRole; // Declare the global variable
 
 
 io.on("connection", async (socket) => {
@@ -561,6 +562,7 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
     // this.newRole= await verifyToken(authToken);
+    globalRole = user.role; // Assign the value to the global variable
     // console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",this.newRole?.user?.role);
     console.log("verifyToken Role: Auth ",user.id ,'role' ,user.role, typeof(user));
 

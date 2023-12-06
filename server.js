@@ -164,12 +164,12 @@ function getAssignedIds(results) {
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
     if (globalRole == "admin") {
-      console.log('admin ', globalRole);
+    //   console.log('admin ', globalRole);
 
-    } else if  (globalRole == "company") {
-      console.log('company ', globalRole);
+    // } else if  (globalRole == "company") {
+    //   console.log('company ', globalRole);
 
-    }
+    // }
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -552,9 +552,8 @@ io.on("connection", async (socket) => {
 
 
     const authToken = socket.handshake.headers.authorization;
-    console.log('socket',authToken);
     const { user, role } = await verifyToken(authToken);
-    globalRole = user.role; // Assign the value to the global variable
+    // globalRole = user.role; // Assign the value to the global variable
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();

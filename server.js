@@ -159,6 +159,13 @@ function getAssignedIds(results) {
 // }
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
+        if (globalRole == "admin") {
+      console.log('getActiveDriversDataWithCurrentLocation admin ', globalRole);
+
+    } else if  (globalRole == "company") {
+      console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
+
+    }
     // if (role == "admin") {
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
@@ -517,6 +524,7 @@ async function locationUpdatedHandler(data, driverId, role) {
   );
 }
 
+let globalRole; // Declare the global variable
 
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
@@ -549,8 +557,9 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
+    globalRole = user.role; // Assign the value to the global variable
 
-    if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
+    if (!authToken || !user || ["admin", "company","driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
       return;

@@ -76,7 +76,7 @@ async function verifyToken(token) {
   try {
     console.log("login Token",token);
 
-    const response = await fetch(`https://labify-backend.developnetwork.net/api/api/getAuth`, {
+    const response = await fetch(`https://labify-backend.developnetwork.net/api/getAuth`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },

@@ -193,9 +193,9 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
 
       }
     }
+console.log(driver);
 
-
-    return await Promise.all(promises);
+    // return await Promise.all(promises);
   } catch (error) {
     console.error("Error:", error);
   }

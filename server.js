@@ -169,18 +169,49 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
             .lRange(`points-driver-${id}`, -1, -1)
             .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
         ]);
-  
+
         driver.current_location = lastPoint;
         console.log('admin ', driver);
-  
+
         return driver;
       });
-  
-  
+
+
       return await Promise.all(promises);
 
     } else if (globalRole == "company") {
       console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
+      const promises = activeIds.map(async (id) => {
+        const [driver, lastPoint] = await Promise.all([
+          redisClient.get(`driver-${id}`).then(JSON.parse),
+          redisClient
+            .lRange(`points-driver-${id}`, -1, -1)
+            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+        ]);
+  
+        driver.current_location = lastPoint;
+  
+        // Check if the driver has orders associated with the user
+        const hasOrders = await Order.find({
+          user_id: user.id,
+          order_status: { $nin: ["cancelled", "deliveried"] },
+          driver_id: id
+        }).exec();
+  
+        // If the driver has orders associated with the user, include in the result
+        if (hasOrders.length > 0) {
+          console.log('company', driver);
+          return driver;
+        }
+  
+        // If no orders are associated, return null (not included in the result)
+        return null;
+      });
+  
+      // Filter out null values (drivers without orders)
+      const companyDrivers = (await Promise.all(promises)).filter(driver => driver !== null);
+  
+      return companyDrivers;
 
     }
     // const promises = activeIds.map(async (id) => {
@@ -315,7 +346,7 @@ async function getDriversStates() {
       activeIds,
       getAssignedIds(assignedDrivers)
     );
-console.log('getDriversStates',activeDrivers);
+    console.log('getDriversStates', activeDrivers);
     return {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,

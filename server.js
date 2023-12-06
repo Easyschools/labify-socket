@@ -523,12 +523,6 @@ let globalRole; // Declare the global variable
 
 io.on("connection", async (socket) => {
   console.log(`Socket ${socket.id} connected.`);
-
-
-
-
-
-
   try {
 
     app.post("/order-event", async (req, res) => {
@@ -550,7 +544,7 @@ io.on("connection", async (socket) => {
 
 
     const authToken = socket.handshake.headers.authorization;
-
+console.log(socket.handshake.headers);
     const { user, role } = await verifyToken(authToken);
     // globalRole = user.role; // Assign the value to the global variable
     if (!authToken || !user || ["admin","company", "driver"].indexOf(role) === -1) {

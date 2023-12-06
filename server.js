@@ -39,6 +39,7 @@ let redisClient;
 
   await redisClient.connect();
   console.log("Connected to Redis.");
+  console.log(`Connected to Redis//${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`);
 })();
 
 server.listen(3000, () => {
@@ -566,7 +567,7 @@ io.on("connection", async (socket) => {
     }
     // io.emit("drivers-updated-new", await getDriversStatesNew(role));
 
-    if (role == "admin") {
+    if (role == "admin" || role == "company") {
       console.log(`admin ${user.id} joined admin-channel.`);
       socket.join("admin-channel");
     }

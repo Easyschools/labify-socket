@@ -7,7 +7,6 @@ import dotenv from "dotenv";
 import cors from "cors";
 import { Server } from "socket.io";
 import bodyParser from "body-parser";
-// let newRole;
 
 const app = express();
 app.use(bodyParser.json());
@@ -81,9 +80,8 @@ async function verifyToken(token) {
       },
     });
 
-    console.log('login ', await response.json() );
+    return await response.json();
   } catch (error) {
-    
     console.error("Error:", error);
   }
 }
@@ -161,17 +159,7 @@ function getAssignedIds(results) {
 // }
 async function getActiveDriversDataWithCurrentLocation(activeIds) {
   try {
-
-    //  if (globalRole == "admin") {
-    //  console.log("getActiveDriversDataWithCurrentLocation admin globalRole: ",globalRole);
-    //  }else if (globalRole === "company")
-    //  {
-    //  console.log("getActiveDriversDataWithCurrentLocation company globalRole: ",globalRole);
-
-    //  }else {
-    //  console.log("getActiveDriversDataWithCurrentLocation else globalRole: ",globalRole);
-
-    //  }
+    // if (role == "admin") {
     const promises = activeIds.map(async (id) => {
       const [driver, lastPoint] = await Promise.all([
         redisClient.get(`driver-${id}`).then(JSON.parse),
@@ -528,7 +516,6 @@ async function locationUpdatedHandler(data, driverId, role) {
     response
   );
 }
-// let globalRole; // Declare the global variable
 
 
 io.on("connection", async (socket) => {
@@ -560,10 +547,8 @@ io.on("connection", async (socket) => {
 
 
     const authToken = socket.handshake.headers.authorization;
+
     const { user, role } = await verifyToken(authToken);
-    // this.newRole= await verifyToken(authToken);
-    // globalRole = user.role; // Assign the value to the global variable
-    console.log("getActiveDriversDataWithCurrentLocation Role: Auth ",user.id);
 
     if (!authToken || !user || ["admin", "driver"].indexOf(role) === -1) {
       console.log("Unauthorized.");
@@ -650,7 +635,7 @@ app.post("/driver-event", async (req, res) => {
     // console.log('driver-event Change', req.body.data.value); // Debugging statement to check the value of req.body.data.value
     console.log('Socket event emitted:', req.body.event, data); // Debugging statement to check if the socket event is emitted
     // io.to("admin-channel").emit("change-submited", data);
-    io.emit("driver-changes", data);
+    io.to("admin-channel").emit("driver-changes", data);
   } else {
     console.log('Unsupported event:', req.body.event); // Debugging statement to check if the event is supported
   }

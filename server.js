@@ -180,21 +180,21 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
       return await Promise.all(promises);
 
     } else if (globalRole == "company") {
-      console.log('getActiveDriversDataWithCurrentLocation company ', globalRole);
+      console.log('getActiveDriversDataWithCurrentLocation company new ', activeIds);
 
 
-        const promises = activeIds.map(async (id) => {
-          const [driver, lastPoint] = await Promise.all([
-            redisClient.get(`driver-${id}`).then(JSON.parse),
-            redisClient
-              .lRange(`points-driver-${id}`, -1, -1)
-              .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-          ]);
-    
-          driver.current_location = lastPoint;
-    
-          // Check if the driver has orders associated with the user
-          const [orders] = await connection.query(`
+      const promises = activeIds.map(async (id) => {
+        const [driver, lastPoint] = await Promise.all([
+          redisClient.get(`driver-${id}`).then(JSON.parse),
+          redisClient
+            .lRange(`points-driver-${id}`, -1, -1)
+            .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+        ]);
+
+        driver.current_location = lastPoint;
+
+        // Check if the driver has orders associated with the user
+        const [orders] = await connection.query(`
             SELECT orders.*, drivers.*
             FROM orders
             LEFT JOIN drivers ON orders.driver_id = drivers.id
@@ -202,35 +202,35 @@ async function getActiveDriversDataWithCurrentLocation(activeIds) {
               AND orders.order_status NOT IN ('cancelled', 'deliveried')
               AND drivers.driver_id = ?
           `, [company.id, id]);
-    console.log('getActiveDriversDataWithCurrentLocation orders',orders,'company.id' ,company.id);
-          // If the driver has orders associated with the user, include in the result
-          if (orders.length > 0) {
-            console.log('company', driver);
-            return driver;
-          }
-    
-          // If no orders are associated, return null (not included in the result)
-          // return null;
-        });
-    
-        // Filter out null values (drivers without orders)
-        const companyDrivers = (await Promise.all(promises)).filter(driver => driver !== null);
-    
-        return companyDrivers;
-    // const promises = activeIds.map(async (id) => {
-    //   const [driver, lastPoint] = await Promise.all([
-    //     redisClient.get(`driver-${id}`).then(JSON.parse),
-    //     redisClient
-    //       .lRange(`points-driver-${id}`, -1, -1)
-    //       .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
-    //   ]);
+        console.log('getActiveDriversDataWithCurrentLocation orders', orders, 'company.id', company.id);
+        // If the driver has orders associated with the user, include in the result
+        if (orders.length > 0) {
+          console.log('company', driver);
+          return driver;
+        }
 
-    //   driver.current_location = lastPoint;
-    //   console.log('admin ', driver);
+        // If no orders are associated, return null (not included in the result)
+        // return null;
+      });
 
-    //   return driver;
-    // });
-      }
+      // Filter out null values (drivers without orders)
+      const companyDrivers = (await Promise.all(promises)).filter(driver => driver !== null);
+
+      return companyDrivers;
+      // const promises = activeIds.map(async (id) => {
+      //   const [driver, lastPoint] = await Promise.all([
+      //     redisClient.get(`driver-${id}`).then(JSON.parse),
+      //     redisClient
+      //       .lRange(`points-driver-${id}`, -1, -1)
+      //       .then(([lastPoint]) => (lastPoint ? JSON.parse(lastPoint) : null)),
+      //   ]);
+
+      //   driver.current_location = lastPoint;
+      //   console.log('admin ', driver);
+
+      //   return driver;
+      // });
+    }
 
     // return await Promise.all(promises);
   } catch (error) {
@@ -569,21 +569,6 @@ io.on("connection", async (socket) => {
 
   try {
 
-    app.post("/order-event", async (req, res) => {
-      // app.post("/order-event", async (req, res) => {
-      console.log('new', req.body.data);
-
-      console.log('new IN', req.body.data);
-      const orderId = req.body.data.value;
-      const result = await getOrderDetialsData(orderId);
-
-      //  console.log(`Socket `,data.orderId);
-
-      io.emit('sendOrderData', result);
-      console.log(`result  `, result);
-
-      // });
-    });
 
 
 
@@ -629,6 +614,13 @@ io.on("connection", async (socket) => {
       console.log("drivers-updated emitted.");
       io.to("admin-channel").emit("drivers-updated", await getDriversStates());
     });
+    // socket.on("sendOrderData", async (orderId) => {
+    //   const result = await getOrderDetialsData(orderId);
+    //   console.log("send result data of sendOrderData  ", result);
+      
+    //   // io.emit('sendOrderData', result);
+    //   io.emit("sendOrderData", result);
+    // });
 
 
     // console.log('driver-event Change', req.body.data.value);
@@ -689,4 +681,28 @@ app.post("/driver-event", async (req, res) => {
   return res
     .status(200)
     .json({ message: 1 });
+});
+
+app.post("/order-event", async (req, res) => {
+console.log('in');
+  if (req.body?.secret !== process.env.SOCKET_EMITTER_SECRET)
+    return res.sendStatus(401);
+
+  const supportedEvents = ["sendOrderData"];
+
+  if (req.body.event && supportedEvents.includes(req.body.event)) {
+    let data = null;
+    if (req.body.event === "sendOrderData") data = 1;
+    console.log('new IN', req.body.data.value);
+    const orderId = req.body.data.value;
+    const result = await getOrderDetialsData(orderId);
+    io.to('admin-channel').emit('sendOrderData', result);
+    console.log(`result of sendOrderData `, result);
+  } else {
+    console.log('Unsupported event:', req.body.event); // Debugging statement to check if the event is supported
+  }
+
+  return res
+    .status(200)
+    .json({ sendOrderData: "data has been changed" });
 });

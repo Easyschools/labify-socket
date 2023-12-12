@@ -355,7 +355,7 @@ async function getDriversStates() {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,
       idle_data: idleDrivers,
-      active_count:  activeDrivers.length ? activeDrivers.length : activeDrivers,
+      active_count:  activeDrivers ? activeDrivers.length : null,
       assigned_count: assignedDrivers.length,
       idle_count: idleDrivers.length,
       message: "Drivers listed successfully",

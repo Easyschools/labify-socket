@@ -350,11 +350,12 @@ async function getDriversStates() {
       getAssignedIds(assignedDrivers)
     );
     console.log('getDriversStates', activeDrivers);
+
     return {
       active_data: activeDrivers,
       assigned_data: assignedDrivers,
       idle_data: idleDrivers,
-      active_count: activeDrivers.length,
+      active_count:  activeDrivers.length ? activeDrivers.length : activeDrivers,
       assigned_count: assignedDrivers.length,
       idle_count: idleDrivers.length,
       message: "Drivers listed successfully",

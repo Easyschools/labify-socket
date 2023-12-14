@@ -500,9 +500,11 @@ async function locationUpdatedHandler(data, driverId, role) {
     console.log("2- !null == true");
     const driver = await getDriverData(driverId);
     if (!driver) {
-      throw new Error("Driver not found.");
+      // throw new Error("Driver not found.");
+    console.log("3- driverData", driverData);
+      
     }
-    driverData = driver;
+    driverData = driver ?driver:null;
     console.log("3- driverData", driverData);
     await redisClient.setEx(
       `driver-${driverId}`,

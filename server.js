@@ -501,7 +501,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     const driver = await getDriverData(driverId);
     if (!driver) {
       // throw new Error("Driver not found.");
-    console.log("3- driverData", driverData);
+    console.log("Driver not found", driverId);
       
     }
     driverData = driver ?driver:null;

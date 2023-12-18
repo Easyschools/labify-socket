@@ -551,7 +551,7 @@ async function locationUpdatedHandler(data, driverId, role) {
     (await redisClient.lRange(`points-driver-${driverId}`, -1, -1))[0]
   );
 
-  io.emit("drivers-updated", await getDriversStates());
+  io.to("admin-channel").emit("drivers-updated", await getDriversStates());
 
   io.to("admin-channel").emit(
     `admin-driver-location-updated-${driverId}`,

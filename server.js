@@ -578,6 +578,8 @@ io.on("connection", async (socket) => {
     const authToken = socket.handshake.headers.authorization;
 
     const { user, role } = await verifyToken(authToken);
+      console.log("globalRole." ,globalRole);
+      console.log("company." ,company);
     globalRole = user.role; // Assign the value to the global variable
       console.log("globalRole." ,globalRole);
       console.log("company." ,company);

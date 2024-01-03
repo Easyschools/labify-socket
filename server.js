@@ -590,6 +590,7 @@ io.on("connection", async (socket) => {
       return;
     }
     // io.emit("drivers-updated-new", await getDriversStatesNew(role));
+    console.log("role  general ." . role);
 
     if (role == "admin" || role == "company") {
       console.log(`admin ${user.id} joined admin-channel.`);

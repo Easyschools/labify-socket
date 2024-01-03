@@ -588,7 +588,7 @@ io.on("connection", async (socket) => {
 
     company = user; // Assign the value to the global variable
 
-    if (!authToken || !user || ["admin", "company", "driver"].indexOf(role) === -1) {
+    if (!authToken || !user || ["admin", "company", "driver","user-company","user-admin"].indexOf(role) === -1) {
       console.log("Unauthorized.");
       socket.disconnect();
       return;

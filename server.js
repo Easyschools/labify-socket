@@ -579,6 +579,9 @@ io.on("connection", async (socket) => {
 
     const { user, role } = await verifyToken(authToken);
     globalRole = user.role; // Assign the value to the global variable
+      console.log("globalRole." .globalRole);
+      console.log("company." .company);
+
     company = user; // Assign the value to the global variable
 
     if (!authToken || !user || ["admin", "company", "driver"].indexOf(role) === -1) {
